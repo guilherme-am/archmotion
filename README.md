@@ -1,53 +1,127 @@
 # archmotion
 
-**Animated architecture diagrams from a small JSON spec.** One self-contained HTML page, an animated SVG that plays inside GitHub READMEs, and PNG/MP4/GIF (including vertical 9:16 for social). Built so an AI agent can draw them for you, and so you can drop the same thing into Claude Code, Codex, Kiro, Pi, Cursor or any MCP client.
+**Ask your AI for an animated architecture diagram. Get one HTML page, an animated SVG for your README, or a video.**
 
 <p align="center"><img src="docs/demo.gif" alt="archmotion demo: a multi-agent flow" width="720"></p>
 
-## Why
+archmotion is a skill, a plugin and an MCP server that teach your coding agent (Claude Code, Codex, Kiro, Pi, Cursor and others) to draw diagrams that show how a system *behaves*: packets travel between components, steps are narrated, failures are shown. The agent writes a small JSON spec; archmotion does layout, routing, animation and export.
 
-Static boxes and arrows do not show *how* a system behaves. Animated ones usually mean a video editor or hand-written SVG. archmotion splits the job: **you or your agent describe what exists and what happens** (lanes, nodes, edges, scenes); **the renderer does layout, routing, packets, themes and playback.**
+> *"Diagram how our checkout works, include what happens when the token expired."*
+> *"Animate the agent loop in this repo for the README."*
+> *"Make a vertical video of our deploy pipeline with a rollback."*
 
-It ships **profiles**, one per kind of system, so the diagram follows the patterns that make that kind of system understandable:
+It ships a profile for each kind of system, so the agent follows the patterns that make that kind of diagram clear:
 
-| Profile | For | Lint checks, for example |
-|---|---|---|
-| `agentic` | orchestrator, sub-agents, tools, MCP, memory, human approval | LLM node present, every tool is called by an agent, a failure or retry scene exists |
-| `infra` | CDN, WAF, load balancer, cluster, data, failover | an edge node, a data node, observability |
-| `e2e` | one user journey: client, gateway, services, data, async (also event-driven) | a start, a data store, labelled calls |
-| `cicd` | commit to production, gates, rollback | a trigger, a target, a failing-build or rollback scene |
-| `generic` | anything else | schema and layout only |
+| Profile | Use it for |
+|---|---|
+| `agentic` | orchestrator, sub-agents, tools, MCP, memory, human approval |
+| `infra` | CDN, WAF, load balancer, cluster, data, failover |
+| `e2e` | one user journey through client, gateway, services, data, async (event-driven too) |
+| `cicd` | commit to production, gates, rollback |
+| `generic` | anything else |
+
+## Add it to your AI
+
+Pick your tool. All options give the agent the same skill. You need **Node 18 or newer** on the machine where the agent runs; nothing else for HTML and SVG.
+
+### Claude Code
+
+Plugin (from GitHub):
+
+```
+/plugin marketplace add guilherme-am/archmotion
+/plugin install archmotion@archmotion
+```
+
+Or as a plain skill, from a clone of this repo:
+
+```bash
+node bin/archmotion.mjs install-skill --target claude --global     # copies to ~/.claude/skills/archmotion
+```
+
+### Codex
+
+Codex reads skills from `.agents/skills` in your repository (from where you launch it up to the repo root).
+
+```bash
+node bin/archmotion.mjs install-skill --target agents              # this project:   ./.agents/skills/archmotion
+node bin/archmotion.mjs install-skill --target agents --global     # all projects:   ~/.agents/skills/archmotion
+```
+
+### Kiro, Pi and other agents
+
+```bash
+node bin/archmotion.mjs install-skill --target kiro                # ./.kiro/skills/archmotion
+node bin/archmotion.mjs install-skill --target pi --global         # ~/.pi/agent/skills/archmotion
+npx skills add guilherme-am/archmotion                              # many agents, via the skills CLI
+```
+
+No skills support? Paste this into the tool's `AGENTS.md`:
+
+```markdown
+## Diagrams
+To draw an architecture or flow diagram, use archmotion: `node /path/to/archmotion/dist/archmotion.mjs`.
+Run `guide <profile>`, `init <profile> spec.json`, edit the spec with real names from this codebase,
+`lint` until clean, then `render` / `svg` / `video`. Never hand-write SVG for diagrams.
+```
+
+### MCP server (clients without a shell)
+
+```json
+{ "mcpServers": { "archmotion": { "command": "node", "args": ["/absolute/path/to/archmotion/dist/archmotion.mjs", "mcp"] } } }
+```
+
+Tools: `archmotion_guide`, `archmotion_template`, `archmotion_lint`, `archmotion_render` (HTML or SVG). Video export needs a browser, so it is CLI-only.
+
+## Check that it works
+
+Do this once after installing. It takes two minutes.
+
+1. **Start a new session** in your tool (skills and plugins load at startup).
+2. **See that the skill is registered.**
+   - Claude Code: run `/plugin` (plugin) or `/skills`, and look for `archmotion`. To test straight from a clone without installing, start with `claude --plugin-dir ./archmotion`.
+   - Codex: run `/skills` in the CLI or IDE extension, and look for `archmotion`.
+3. **Ask for a diagram that needs the skill's rules:**
+   > Draw an animated architecture diagram of a multi-agent research assistant: an orchestrator, three sub-agents, a search tool and a human approval step. Include one failure scene.
+4. **A correct run looks like this:** the agent reads the skill, runs `init`, edits a spec, runs `lint` until clean, renders an `.html` file, and opens or shows a still of it. If it hand-writes SVG instead, the skill did not load: check the install folder and restart.
+5. **Open the HTML.** It should play on its own, with scene tabs and a step list on the right.
+
+Still stuck? `node bin/archmotion.mjs lint examples/agentic.json --strict` proves the tool itself works, independent of any AI client.
 
 ## Gallery
 
-Each is an animated SVG (GitHub plays it). Open the HTML versions in `docs/gallery/` for the interactive player.
+Each is an animated SVG (GitHub plays it). The interactive HTML players are in `docs/gallery/`.
 
 | | |
 |---|---|
 | <img src="docs/gallery/agentic.svg" alt="agentic"><br>**agentic**: plan and delegate, tool approval, failure and retry | <img src="docs/gallery/e2e.svg" alt="e2e"><br>**e2e**: place an order, browse, expired session |
 | <img src="docs/gallery/infra.svg" alt="infra"><br>**infra**: cache hit, miss, primary failover | <img src="docs/gallery/cicd.svg" alt="cicd"><br>**cicd**: merge, red build blocked, rollback |
 
-Also: `examples/events.json` (event fan-out with a dead-letter queue) and `examples/generic.json` (smallest useful diagram).
+Also: `examples/events.json` (event fan-out with a dead-letter queue) and `examples/generic.json`.
 
-## Quick start
+## What you get
 
-Needs Node 18 or newer. No install, no dependencies.
+- **HTML**: one self-contained page with play, pause, step, speed, scene tabs, light and dark, and an *Edit spec* box that re-renders live.
+- **Animated SVG**: no script, plays inside GitHub READMEs, issues and PRs.
+- **PNG, MP4, GIF, WebM**, including vertical 1080x1920 with a headline and a step list for social posts. Needs Playwright or Puppeteer with Chrome, plus ffmpeg for video.
+- **A linter** that catches arrows through boxes, labels that overlap or get cut off, and profile problems such as "no failure scene".
+
+## Run it by hand (no AI)
 
 ```bash
 git clone https://github.com/guilherme-am/archmotion && cd archmotion
 
-node bin/archmotion.mjs init agentic my-flow.json     # starter spec (agentic | infra | e2e | cicd | events | generic)
-node bin/archmotion.mjs lint my-flow.json             # errors and layout advice
+node bin/archmotion.mjs init agentic my-flow.json        # agentic | infra | e2e | cicd | events | generic
+node bin/archmotion.mjs lint my-flow.json               # errors and layout advice
 node bin/archmotion.mjs render my-flow.json -o my-flow.html
-node bin/archmotion.mjs svg my-flow.json -o my-flow.svg        # for READMEs, PRs, issues
-node bin/archmotion.mjs video my-flow.json clip.mp4 --vertical # 1080x1920; also .gif .png .webm
+node bin/archmotion.mjs svg my-flow.json -o my-flow.svg
+node bin/archmotion.mjs video my-flow.json clip.mp4 --vertical     # also .gif .png .webm
+node bin/archmotion.mjs guide agentic                    # full spec format and style rules
 ```
 
-The rendered HTML has play, pause, step, speed, scene tabs, light and dark, and an **Edit spec** box that re-renders live. Every output embeds its spec: `archmotion spec my-flow.html` prints it back.
+Every output embeds its spec, so `archmotion spec my-flow.html` prints it back. `schema.json` gives editor autocomplete.
 
-`video` and `.png` need Playwright (or Puppeteer) with Chrome; `.mp4`, `.gif` and `.webm` also need ffmpeg. Everything else has no requirements.
-
-## The spec in 30 seconds
+### The spec in 30 seconds
 
 ```json
 {
@@ -64,49 +138,6 @@ The rendered HTML has play, pause, step, speed, scene tabs, light and dark, and 
 }
 ```
 
-Run `archmotion guide <profile>` for the full format, node kinds, tones and style rules, or use `schema.json` for editor autocomplete. The same text is in `skills/archmotion/references/`.
-
-## Use it from your AI tool
-
-Two integrations, same engine. Pick what your tool supports; both can coexist.
-
-### A. Skill (recommended): the agent learns the whole workflow
-
-The skill in `skills/archmotion/` follows the open [Agent Skills](https://agentskills.io) format. It is **self-contained**: it bundles a single-file build of the CLI, so it needs nothing but `node`.
-
-```bash
-npx skills add guilherme-am/archmotion          # many agents, via the skills CLI
-
-# or copy it yourself with the bundled helper (run from a clone):
-node bin/archmotion.mjs install-skill --target claude --global   # ~/.claude/skills
-node bin/archmotion.mjs install-skill --target agents            # ./.agents/skills   (Codex, Pi and others read this)
-node bin/archmotion.mjs install-skill --target kiro              # ./.kiro/skills
-node bin/archmotion.mjs install-skill --target pi --global       # ~/.pi/agent/skills
-```
-
-Claude Code can also install the repo as a plugin: `/plugin marketplace add guilherme-am/archmotion` then `/plugin install archmotion`.
-
-Then ask in plain words: *"Diagram how our checkout flow works, with a failure scene"*, *"animate the agent loop in this repo for the README"*, *"make a vertical video of the deploy pipeline"*.
-
-### B. MCP server: for clients without a shell
-
-```json
-{ "mcpServers": { "archmotion": { "command": "node", "args": ["/absolute/path/to/archmotion/dist/archmotion.mjs", "mcp"] } } }
-```
-
-Tools: `archmotion_guide`, `archmotion_template`, `archmotion_lint`, `archmotion_render` (HTML or SVG; with `path` it writes the file). Video export is CLI-only because it needs a browser.
-
-### C. Plain `AGENTS.md` (Kiro, Codex, Cursor, Copilot, Gemini CLI, Pi, ...)
-
-If a tool has no skills support, add this to its `AGENTS.md` (or Kiro steering file):
-
-```markdown
-## Diagrams
-To draw an architecture or flow diagram, use archmotion (`node /path/to/archmotion/dist/archmotion.mjs`).
-Run `guide <profile>`, `init <profile> spec.json`, edit the spec with real names from this codebase,
-`lint` until clean, then `render`/`svg`/`video`. Never hand-write SVG for diagrams.
-```
-
 ## How it works
 
 ```
@@ -118,12 +149,12 @@ spec.json --> normalize + lint --> layout (lanes, columns, orthogonal routes)
          (pure fn of scene,t)   no script, GitHub-safe   Chrome + ffmpeg -> PNG/MP4/GIF
 ```
 
-The player computes everything from `(scene, time)`, so live playback, step-through and video capture are the same code and frames are deterministic.
+The player computes everything from `(scene, time)`, so live playback, stepping and video capture share one code path and frames are deterministic. No runtime dependencies.
 
 ## Status
 
-Verified in this repository: all examples lint clean under `--strict`; 12 automated tests (spec validation, layout determinism, hostile-input escaping, SVG well-formedness, CLI, single-file build, MCP handshake and tools); visual checks of every example; MP4, GIF and PNG export.
-**Not yet tested by the author:** installing the skill inside Claude Code, Codex, Kiro and Pi, `npx skills add`, and the Claude Code plugin manifest. The skill folders follow each tool's documented location; please open an issue if one differs.
+Verified: every example lints clean under `--strict`; 12 automated tests pass on Node 18 (spec validation, layout determinism, hostile-input escaping, SVG well-formedness, CLI, single-file build, MCP handshake and tools); all examples checked visually; MP4, GIF and PNG export.
+**Not yet verified by the author:** installing inside Claude Code, Codex, Kiro and Pi, `npx skills add`, and the plugin manifest. The paths follow each tool's documentation; please open an issue if one differs.
 
 ## Credits
 
@@ -131,7 +162,7 @@ Inspired by [architecture-diagram-skill](https://github.com/konraddzbik/architec
 
 ## Contributing
 
-See `AGENTS.md`. `node scripts/build.mjs && node --test test/*.test.mjs` must pass, and examples must stay lint-clean.
+See `AGENTS.md`. `node scripts/build.mjs && node --test` must pass, and examples must stay lint-clean.
 
 ## License
 

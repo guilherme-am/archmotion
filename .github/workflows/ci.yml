@@ -13,4 +13,4 @@ jobs:
       - run: node scripts/build.mjs
       - name: generated files are committed
         run: git diff --exit-code -- src/client.gen.mjs src/examples.gen.mjs dist skills
-      - run: node --test test/*.test.mjs
+      - run: node --test

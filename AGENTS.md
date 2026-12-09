@@ -27,7 +27,7 @@ A zero-dependency Node (>=18) tool that turns a JSON spec into an animated archi
 
 ```
 node scripts/build.mjs                      # regenerate bundles
-node --test test/*.test.mjs                 # tests
+node --test                                  # tests (no glob: Node 18/20 do not expand it)
 node bin/archmotion.mjs lint examples/e2e.json --strict
 node bin/archmotion.mjs gallery docs/gallery   # re-render docs assets (needs Playwright + Chrome for PNGs)
 ```

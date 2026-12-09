@@ -8,7 +8,7 @@
   "engines": { "node": ">=18" },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node scripts/build.mjs && node --test test/*.test.mjs",
+    "test": "node scripts/build.mjs && node --test",
     "gallery": "node scripts/build.mjs && node bin/archmotion.mjs gallery docs/gallery"
   },
   "keywords": ["architecture", "diagram", "animation", "agent-skill", "mcp", "claude", "codex", "kiro", "svg"],
