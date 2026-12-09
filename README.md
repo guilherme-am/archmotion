@@ -20,58 +20,38 @@ It ships a profile for each kind of system, so the agent follows the patterns th
 | `cicd` | commit to production, gates, rollback |
 | `generic` | anything else |
 
-## Add it to your AI
+## Install (one command, no clone)
 
-Pick your tool. All options give the agent the same skill. You need **Node 18 or newer** on the machine where the agent runs; nothing else for HTML and SVG.
+You need **Node 18 or newer**. Pick your tool and paste one line.
 
-### Claude Code
+| Tool | Install |
+|---|---|
+| **Claude Code** | `/plugin marketplace add guilherme-am/archmotion` then `/plugin install archmotion@archmotion` |
+| **Codex** (this project) | `npx -y github:guilherme-am/archmotion install-skill --target agents` |
+| **Codex** (all projects) | `npx -y github:guilherme-am/archmotion install-skill --target agents --global` |
+| **Claude Code** (skill only) | `npx -y github:guilherme-am/archmotion install-skill --target claude --global` |
+| **Kiro** | `npx -y github:guilherme-am/archmotion install-skill --target kiro` |
+| **Pi** | `npx -y github:guilherme-am/archmotion install-skill --target pi --global` |
+| **Many agents at once** | `npx skills add guilherme-am/archmotion` |
 
-Plugin (from GitHub):
+Then start a new session in your tool. That is it: ask for a diagram.
 
-```
-/plugin marketplace add guilherme-am/archmotion
-/plugin install archmotion@archmotion
-```
-
-Or as a plain skill, from a clone of this repo:
-
-```bash
-node bin/archmotion.mjs install-skill --target claude --global     # copies to ~/.claude/skills/archmotion
-```
-
-### Codex
-
-Codex reads skills from `.agents/skills` in your repository (from where you launch it up to the repo root).
-
-```bash
-node bin/archmotion.mjs install-skill --target agents              # this project:   ./.agents/skills/archmotion
-node bin/archmotion.mjs install-skill --target agents --global     # all projects:   ~/.agents/skills/archmotion
-```
-
-### Kiro, Pi and other agents
-
-```bash
-node bin/archmotion.mjs install-skill --target kiro                # ./.kiro/skills/archmotion
-node bin/archmotion.mjs install-skill --target pi --global         # ~/.pi/agent/skills/archmotion
-npx skills add guilherme-am/archmotion                              # many agents, via the skills CLI
-```
-
-No skills support? Paste this into the tool's `AGENTS.md`:
-
-```markdown
-## Diagrams
-To draw an architecture or flow diagram, use archmotion: `node /path/to/archmotion/dist/archmotion.mjs`.
-Run `guide <profile>`, `init <profile> spec.json`, edit the spec with real names from this codebase,
-`lint` until clean, then `render` / `svg` / `video`. Never hand-write SVG for diagrams.
-```
-
-### MCP server (clients without a shell)
+**MCP clients without a shell** (add to the client's MCP config):
 
 ```json
-{ "mcpServers": { "archmotion": { "command": "node", "args": ["/absolute/path/to/archmotion/dist/archmotion.mjs", "mcp"] } } }
+{ "mcpServers": { "archmotion": { "command": "npx", "args": ["-y", "github:guilherme-am/archmotion", "mcp"] } } }
 ```
 
 Tools: `archmotion_guide`, `archmotion_template`, `archmotion_lint`, `archmotion_render` (HTML or SVG). Video export needs a browser, so it is CLI-only.
+
+**No skills support?** Paste this into the tool's `AGENTS.md`:
+
+```markdown
+## Diagrams
+To draw an architecture or flow diagram, use archmotion: `npx -y github:guilherme-am/archmotion`.
+Run `guide <profile>`, `init <profile> spec.json`, edit the spec with real names from this codebase,
+`lint` until clean, then `render` / `svg` / `video`. Never hand-write SVG for diagrams.
+```
 
 ## Check that it works
 
@@ -79,14 +59,14 @@ Do this once after installing. It takes two minutes.
 
 1. **Start a new session** in your tool (skills and plugins load at startup).
 2. **See that the skill is registered.**
-   - Claude Code: run `/plugin` (plugin) or `/skills`, and look for `archmotion`. To test straight from a clone without installing, start with `claude --plugin-dir ./archmotion`.
+   - Claude Code: run `/plugin` (plugin) or `/skills`, and look for `archmotion`.
    - Codex: run `/skills` in the CLI or IDE extension, and look for `archmotion`.
 3. **Ask for a diagram that needs the skill's rules:**
    > Draw an animated architecture diagram of a multi-agent research assistant: an orchestrator, three sub-agents, a search tool and a human approval step. Include one failure scene.
 4. **A correct run looks like this:** the agent reads the skill, runs `init`, edits a spec, runs `lint` until clean, renders an `.html` file, and opens or shows a still of it. If it hand-writes SVG instead, the skill did not load: check the install folder and restart.
 5. **Open the HTML.** It should play on its own, with scene tabs and a step list on the right.
 
-Still stuck? `node bin/archmotion.mjs lint examples/agentic.json --strict` proves the tool itself works, independent of any AI client.
+Still stuck? `npx -y github:guilherme-am/archmotion init agentic t.json && npx -y github:guilherme-am/archmotion lint t.json` proves the tool itself works, independent of any AI client.
 
 ## Gallery
 
@@ -107,6 +87,8 @@ Also: `examples/events.json` (event fan-out with a dead-letter queue) and `examp
 - **A linter** that catches arrows through boxes, labels that overlap or get cut off, and profile problems such as "no failure scene".
 
 ## Run it by hand (no AI)
+
+Use `npx -y github:guilherme-am/archmotion <command>`, or clone the repo and use `node bin/archmotion.mjs <command>`.
 
 ```bash
 git clone https://github.com/guilherme-am/archmotion && cd archmotion
