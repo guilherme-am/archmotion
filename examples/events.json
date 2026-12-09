@@ -1,0 +1,249 @@
+{
+  "title": "Order events fan-out",
+  "subtitle": "event-driven flow with a dead-letter queue",
+  "headline": "One event, three consumers, one dead-letter queue",
+  "profile": "e2e",
+  "theme": "light",
+  "speed": 1200,
+  "lanes": [
+    {
+      "id": "ui",
+      "label": "Client",
+      "tone": "blue",
+      "nodes": [
+        {
+          "id": "shop",
+          "label": "Checkout UI",
+          "sub": "React",
+          "kind": "client",
+          "col": 1.5
+        }
+      ]
+    },
+    {
+      "id": "prod",
+      "label": "Producer",
+      "tone": "blue",
+      "nodes": [
+        {
+          "id": "api",
+          "label": "Orders API",
+          "sub": "Spring Boot",
+          "kind": "service",
+          "col": 1.5
+        }
+      ]
+    },
+    {
+      "id": "bus",
+      "label": "Event bus",
+      "tone": "purple",
+      "nodes": [
+        {
+          "id": "topic",
+          "label": "order.created",
+          "sub": "Kafka topic",
+          "kind": "topic",
+          "col": 1.5
+        },
+        {
+          "id": "dlq",
+          "label": "Dead letters",
+          "sub": "after 3 tries",
+          "kind": "queue",
+          "col": 3
+        }
+      ]
+    },
+    {
+      "id": "cons",
+      "label": "Consumers",
+      "tone": "green",
+      "nodes": [
+        {
+          "id": "stock",
+          "label": "Inventory",
+          "sub": "reserve stock",
+          "kind": "worker",
+          "col": 0.5
+        },
+        {
+          "id": "billing",
+          "label": "Billing",
+          "sub": "charge card",
+          "kind": "worker",
+          "col": 1.5
+        },
+        {
+          "id": "mail",
+          "label": "Email",
+          "sub": "receipts",
+          "kind": "notify",
+          "col": 2.5
+        }
+      ]
+    },
+    {
+      "id": "ext",
+      "label": "Systems of record",
+      "tone": "orange",
+      "nodes": [
+        {
+          "id": "wh",
+          "label": "Warehouse DB",
+          "sub": "PostgreSQL",
+          "kind": "db",
+          "col": 0.5
+        },
+        {
+          "id": "psp",
+          "label": "Payment provider",
+          "sub": "external API",
+          "kind": "external",
+          "col": 1.5
+        },
+        {
+          "id": "smtp",
+          "label": "SMTP",
+          "sub": "external",
+          "kind": "external",
+          "col": 2.5
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "order",
+      "from": "shop",
+      "to": "api",
+      "label": "POST /orders"
+    },
+    {
+      "id": "pub",
+      "from": "api",
+      "to": "topic",
+      "label": "publish"
+    },
+    {
+      "id": "t-stock",
+      "from": "topic",
+      "to": "stock"
+    },
+    {
+      "id": "t-billing",
+      "from": "topic",
+      "to": "billing"
+    },
+    {
+      "id": "t-mail",
+      "from": "topic",
+      "to": "mail"
+    },
+    {
+      "id": "stock-wh",
+      "from": "stock",
+      "to": "wh",
+      "label": "UPDATE"
+    },
+    {
+      "id": "bill-psp",
+      "from": "billing",
+      "to": "psp",
+      "label": "charge"
+    },
+    {
+      "id": "mail-smtp",
+      "from": "mail",
+      "to": "smtp",
+      "label": "send"
+    },
+    {
+      "id": "to-dlq",
+      "from": "billing",
+      "to": "dlq",
+      "label": "give up"
+    }
+  ],
+  "scenes": [
+    {
+      "label": "Fan-out",
+      "caption": "The producer does not know who listens.",
+      "steps": [
+        {
+          "edge": "order",
+          "data": "2 items",
+          "say": "The shopper confirms the order in the checkout."
+        },
+        {
+          "edge": "pub",
+          "data": "order #8841",
+          "say": "The API publishes order.created and moves on."
+        },
+        {
+          "edges": [
+            "t-stock",
+            "t-billing",
+            "t-mail"
+          ],
+          "say": "Three consumers receive the same event independently."
+        },
+        {
+          "edges": [
+            "stock-wh",
+            "bill-psp",
+            "mail-smtp"
+          ],
+          "say": "Each one updates its own system of record."
+        }
+      ]
+    },
+    {
+      "label": "Payment fails",
+      "caption": "A slow consumer must not block the others.",
+      "steps": [
+        {
+          "edge": "order",
+          "data": "2 items",
+          "say": "The shopper confirms the order in the checkout."
+        },
+        {
+          "edge": "pub",
+          "data": "order #8842",
+          "say": "A second order is published."
+        },
+        {
+          "edges": [
+            "t-stock",
+            "t-billing",
+            "t-mail"
+          ],
+          "say": "All consumers receive it again."
+        },
+        {
+          "edge": "bill-psp",
+          "data": "charge 59 EUR",
+          "say": "Billing calls the payment provider."
+        },
+        {
+          "edge": "bill-psp",
+          "back": true,
+          "data": "503",
+          "say": "The provider is down and returns 503."
+        },
+        {
+          "edge": "to-dlq",
+          "data": "after 3 tries",
+          "say": "After three retries the event moves to the dead-letter queue."
+        },
+        {
+          "edges": [
+            "stock-wh",
+            "mail-smtp"
+          ],
+          "say": "Inventory and email finished normally: nothing else is blocked."
+        }
+      ]
+    }
+  ]
+}

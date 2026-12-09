@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Release pipeline</title>
+<meta name="generator" content="archmotion">
+<style>
+.am{--bg:#f4f5f9;--dot:#d6d9e4;--ink:#161b2e;--muted:#667089;--card:#fff;--line:#c5cbda;--accent:#3b6cf6;--glow:rgba(59,108,246,.28);
+--blue:#3b6cf6;--blue-bg:#eaf0ff;--green:#16a34a;--green-bg:#e8f8ee;--purple:#7c3aed;--purple-bg:#f2ecff;--orange:#e8710a;--orange-bg:#fff2e2;--red:#e5484d;--red-bg:#ffecec;--teal:#0d9488;--teal-bg:#e3faf6;--gray:#64748b;--gray-bg:#eef1f6;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444;
+font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.am[data-theme=dark]{--bg:#0f1320;--dot:#222a3e;--ink:#e8ecf7;--muted:#8d97b3;--card:#1a2033;--line:#3a4462;--accent:#6b93ff;--glow:rgba(107,147,255,.35);
+--blue:#6b93ff;--blue-bg:#1b2750;--green:#3dd68c;--green-bg:#143325;--purple:#a78bfa;--purple-bg:#2a2150;--orange:#fb9a3c;--orange-bg:#3a2713;--red:#ff7a7f;--red-bg:#3b1b1f;--teal:#2dd4bf;--teal-bg:#10312d;--gray:#9aa6c0;--gray-bg:#1d2438}
+@media (prefers-color-scheme:dark){.am.auto{--bg:#0f1320;--dot:#222a3e;--ink:#e8ecf7;--muted:#8d97b3;--card:#1a2033;--line:#3a4462;--accent:#6b93ff;--glow:rgba(107,147,255,.35);--blue:#6b93ff;--blue-bg:#1b2750;--green:#3dd68c;--green-bg:#143325;--purple:#a78bfa;--purple-bg:#2a2150;--orange:#fb9a3c;--orange-bg:#3a2713;--red:#ff7a7f;--red-bg:#3b1b1f;--teal:#2dd4bf;--teal-bg:#10312d;--gray:#9aa6c0;--gray-bg:#1d2438}}
+.am .t-blue{--c:var(--blue);--cb:var(--blue-bg)}.am .t-green{--c:var(--green);--cb:var(--green-bg)}.am .t-purple{--c:var(--purple);--cb:var(--purple-bg)}
+.am .t-orange{--c:var(--orange);--cb:var(--orange-bg)}.am .t-red{--c:var(--red);--cb:var(--red-bg)}.am .t-teal{--c:var(--teal);--cb:var(--teal-bg)}.am .t-gray{--c:var(--gray);--cb:var(--gray-bg)}
+.am .lane-bg{fill:var(--cb);fill-opacity:.55;stroke:var(--c);stroke-opacity:.22;stroke-width:1}
+.am .lane-label{font:600 9.5px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;fill:var(--c);opacity:.85}
+.am .e-base{fill:none;stroke:var(--line);stroke-width:1.5}.am .e-hot{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round;opacity:0}
+.am .edge.on .e-hot{opacity:1}.am .edge.done .e-hot{opacity:.42;marker-end:url(#am-ah-hot)}.am .edge.bi .e-base{marker-start:url(#am-ah)}.am .e-base{marker-end:url(#am-ah)}
+.am .edge.done.bi .e-hot{marker-start:url(#am-ah-hot)}
+.am .chip rect{fill:var(--card);stroke:var(--line);stroke-width:1}.am .chip text{font:500 9.5px ui-monospace,SFMono-Regular,Menlo,monospace;fill:var(--muted);text-anchor:middle}
+.am .chip.on rect{stroke:var(--accent)}.am .chip.on text{fill:var(--accent)}
+.am .n-card{fill:var(--card);stroke:var(--line);stroke-width:1;filter:url(#am-sh)}.am .n-ring{fill:none;stroke:var(--accent);stroke-width:2.2;opacity:0}
+.am .node.seen .n-card{stroke:var(--c)}.am .node.on .n-ring{opacity:1;filter:url(#am-glow)}.am .node.lit .n-ring{opacity:.8}
+.am .n-ibg{fill:var(--cb)}.am .n-icon{fill:none;stroke:var(--c);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.am .n-label{font:600 12.5px Inter,ui-sans-serif,system-ui,sans-serif;fill:var(--ink)}.am .n-sub{font:500 9.5px ui-monospace,SFMono-Regular,Menlo,monospace;fill:var(--muted)}
+.am .n-metric{font:500 8.5px ui-monospace,SFMono-Regular,Menlo,monospace;fill:var(--muted);text-anchor:end}
+.am .st-ok{fill:var(--ok)}.am .st-warn{fill:var(--warn)}.am .st-err{fill:var(--err)}
+.am .pk-halo{fill:var(--accent);opacity:.25}.am .pk-dot{fill:var(--accent)}.am .pk-chip rect{fill:var(--accent)}.am .pk-chip text{font:600 9.5px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#fff;text-anchor:middle}
+
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.am{min-height:100%;display:flex;flex-direction:column;background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:18px 18px}
+.am-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 26px 6px}
+.am-head h1{margin:0;font-size:19px;letter-spacing:-.01em}.am-head p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.am-badge{font:600 10px ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent);border-radius:99px;padding:4px 10px}
+.am-headline{display:none}
+.am-main{flex:1;display:flex;gap:18px;padding:8px 26px;min-height:0}
+.am-canvas{flex:1;display:flex;align-items:center;justify-content:center;min-width:0}
+#am-stage{width:100%}#am-stage svg{width:100%;height:auto;max-height:calc(100vh - 220px);overflow:visible}
+.am-side{width:290px;flex:none;display:flex;flex-direction:column;gap:12px;padding-top:6px}
+.am-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.am-tabs button{font:600 12px inherit;font-family:inherit;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:99px;padding:6px 12px;cursor:pointer}
+.am-tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.am-log{margin:0;padding:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:5px;overflow:auto}
+.am-log li{counter-increment:s;display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.35;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;opacity:.55;transition:opacity .15s}
+.am-log li::before{content:counter(s);flex:none;width:18px;height:18px;border-radius:99px;background:var(--line);color:var(--card);font:700 10px/18px ui-monospace,Menlo,monospace;text-align:center}
+.am-log li.past{opacity:.8}.am-log li.on{opacity:1;color:var(--ink);border-color:var(--accent)}.am-log li.on::before{background:var(--accent)}
+.am-bar{display:flex;align-items:center;gap:14px;padding:10px 26px 16px}
+.am-caption{flex:1;font-size:15px;font-weight:500;min-height:22px}.am-count{font:500 11px ui-monospace,Menlo,monospace;color:var(--muted)}
+.am-ctl{display:flex;gap:6px;align-items:center}.am-ctl button,.am-ctl select{font:600 12px inherit;font-family:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+.am-edit{padding:0 26px 18px;font-size:12px;color:var(--muted)}.am-edit summary{cursor:pointer}
+.am-edit textarea{width:100%;height:220px;margin-top:8px;font:12px/1.45 ui-monospace,Menlo,monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
+.am-edit button{margin:8px 6px 0 0;font:600 12px inherit;font-family:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+#am-errors{margin:8px 26px;padding:10px 12px;border-radius:10px;background:var(--red-bg);color:var(--red);font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap}
+.am.bare .am-head,.am.bare .am-side,.am.bare .am-ctl,.am.bare .am-edit,.am.bare .am-count{display:none}
+.am.bare #am-stage svg{max-height:calc(100vh - 96px)}.am.bare .am-main{padding-top:22px}.am.bare .am-bar{padding-bottom:20px}
+.am.nofx *{transition:none!important}
+.am.vertical{width:1080px;height:1920px;min-height:0;padding:70px 40px 60px;overflow:hidden}
+.am.vertical .am-head,.am.vertical .am-ctl,.am.vertical .am-edit,.am.vertical .am-tabs{display:none}
+.am.vertical .am-headline{display:block;font-size:64px;line-height:1.08;font-weight:800;letter-spacing:-.025em;text-align:center;padding:0 20px 30px}
+.am.vertical .am-main{flex-direction:column;padding:0;gap:30px;flex:1}
+.am.vertical .am-canvas{flex:none}.am.vertical .am-log{flex:1;overflow:hidden}.am.vertical .am-log li{opacity:.5}.am.vertical .am-log li.past{opacity:.75}.am.vertical .am-log li.on{opacity:1}.am.vertical #am-stage svg{max-height:none}
+.am.bare.vertical .am-side{display:flex;width:auto;padding:0;flex:1;min-height:0}.am.vertical .am-log{gap:10px}.am.vertical .am-log li{font-size:25px;padding:14px 18px;border-radius:16px;gap:14px}
+.am.vertical .am-log li::before{width:30px;height:30px;font-size:16px;line-height:30px}
+.am.vertical .am-bar{padding:24px 20px 0}.am.vertical .am-caption{font-size:34px;line-height:1.25;font-weight:700;text-align:center}
+@media(max-width:820px){.am-main{flex-direction:column}.am-side{width:auto}.am-head{flex-wrap:wrap}}
+</style></head>
+<body>
+<div class="am" id="am-root" data-theme="light">
+<header class="am-head"><div><h1 id="am-title">Release pipeline</h1><p id="am-subtitle">commit to production with a gate and a rollback</p></div><span class="am-badge" id="am-profile">cicd</span></header>
+<div class="am-headline" id="am-headline">From commit to production, and how it fails safely</div>
+<pre id="am-errors" hidden></pre>
+<main class="am-main">
+<section class="am-canvas"><div id="am-stage"><svg class="am-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080.8000000000002 658" role="img" aria-label="Release pipeline" ><defs>
+<marker id="am-ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5 8.5 5 1 8.5z" fill="var(--line)"/></marker>
+<marker id="am-ah-hot" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5 8.5 5 1 8.5z" fill="var(--accent)"/></marker>
+<filter id="am-sh" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="1" stdDeviation="1.6" flood-color="#1b2540" flood-opacity=".10"/></filter>
+<filter id="am-glow" x="-20%" y="-30%" width="140%" height="160%"><feDropShadow dx="0" dy="0" stdDeviation="3.2" flood-color="var(--accent)" flood-opacity=".55"/></filter>
+</defs><g class="lane t-gray"><rect class="lane-bg" x="4" y="26" width="1072.8000000000002" height="106" rx="14"/><text class="lane-label" x="20" y="45">SOURCE</text></g><g class="lane t-blue"><rect class="lane-bg" x="4" y="218" width="1072.8000000000002" height="106" rx="14"/><text class="lane-label" x="20" y="237">PIPELINE</text></g><g class="lane t-green"><rect class="lane-bg" x="4" y="372" width="1072.8000000000002" height="106" rx="14"/><text class="lane-label" x="20" y="391">ENVIRONMENTS</text></g><g class="lane t-orange"><rect class="lane-bg" x="4" y="526" width="1072.8000000000002" height="106" rx="14"/><text class="lane-label" x="20" y="545">FEEDBACK</text></g><g class="edge" id="e-push"><path class="e-base" d="M124 114 L124 248"/><path class="e-hot" d="M124 114 L124 248"/></g><g class="edge" id="e-compile"><path class="e-base" d="M154 248 L154 230 Q154 221 163 221 L185 221 Q194 221 194 230 L194 248"/><path class="e-hot" d="M154 248 L154 230 Q154 221 163 221 L185 221 Q194 221 194 230 L194 248"/></g><g class="edge" id="e-image"><path class="e-base" d="M218 277 L307.6 277"/><path class="e-hot" d="M218 277 L307.6 277"/></g><g class="edge" id="e-run"><path class="e-base" d="M431.6 248 L431.6 215 Q431.6 206 440.6 206 L462.6 206 Q471.6 206 471.6 215 L471.6 248"/><path class="e-hot" d="M431.6 248 L431.6 215 Q431.6 206 440.6 206 L462.6 206 Q471.6 206 471.6 215 L471.6 248"/></g><g class="edge" id="e-ok"><path class="e-base" d="M495.6 277 L585.2 277"/><path class="e-hot" d="M495.6 277 L585.2 277"/></g><g class="edge" id="e-red"><path class="e-base" d="M401.6 248 L401.6 168 Q401.6 159 410.6 159 L947.8000000000001 159 Q956.8000000000001 159 956.8000000000001 150 L956.8000000000001 114"/><path class="e-hot" d="M401.6 248 L401.6 168 Q401.6 159 410.6 159 L947.8000000000001 159 Q956.8000000000001 159 956.8000000000001 150 L956.8000000000001 114"/></g><g class="edge" id="e-deploy"><path class="e-base" d="M679.2 306 L679.2 329 Q679.2 338 670.2 338 L410.6 338 Q401.6 338 401.6 347 L401.6 402"/><path class="e-hot" d="M679.2 306 L679.2 329 Q679.2 338 670.2 338 L410.6 338 Q401.6 338 401.6 347 L401.6 402"/></g><g class="edge" id="e-promote"><path class="e-base" d="M495.6 431 L585.2 431"/><path class="e-hot" d="M495.6 431 L585.2 431"/></g><g class="edge" id="e-release"><path class="e-base" d="M773.2 431 L862.8000000000001 431"/><path class="e-hot" d="M773.2 431 L862.8000000000001 431"/></g><g class="edge bi" id="e-metrics"><path class="e-base" d="M956.8000000000001 460 L956.8000000000001 556"/><path class="e-hot" d="M956.8000000000001 460 L956.8000000000001 556"/></g><g class="chip" id="c-push"><rect x="104.5" y="173" width="39" height="16" rx="8"/><text x="124" y="184.4">push</text></g><g class="chip" id="c-compile"><rect x="145.5" y="213" width="57" height="16" rx="8"/><text x="174" y="224.4">compile</text></g><g class="chip" id="c-image"><rect x="240.3" y="269" width="45" height="16" rx="8"/><text x="262.8" y="280.4">image</text></g><g class="chip" id="c-run"><rect x="413.6" y="198" width="76" height="16" rx="8"/><text x="451.6" y="209.4">run suites</text></g><g class="chip" id="c-ok"><rect x="517.9000000000001" y="269" width="45" height="16" rx="8"/><text x="540.4000000000001" y="280.4">green</text></g><g class="chip" id="c-red"><rect x="644.2" y="151" width="70" height="16" rx="8"/><text x="679.2" y="162.4">red build</text></g><g class="chip" id="c-deploy"><rect x="514.9000000000001" y="330" width="51" height="16" rx="8"/><text x="540.4000000000001" y="341.4">deploy</text></g><g class="chip" id="c-promote"><rect x="508.4000000000001" y="423" width="64" height="16" rx="8"/><text x="540.4000000000001" y="434.4">smoke ok</text></g><g class="chip" id="c-release"><rect x="789.5" y="423" width="57" height="16" rx="8"/><text x="818" y="434.4">release</text></g><g class="chip" id="c-metrics"><rect x="928.3000000000001" y="500" width="57" height="16" rx="8"/><text x="956.8000000000001" y="511.4">metrics</text></g><g class="node t-gray" id="n-git"><rect class="n-card" x="30" y="56" width="188" height="58" rx="11"/><rect class="n-ring" x="30" y="56" width="188" height="58" rx="11"/><rect class="n-ibg" x="41" y="70" width="30" height="30" rx="8"/><g class="n-icon" transform="translate(48 77)"><circle cx="4.5" cy="3.5" r="1.6"/><circle cx="4.5" cy="12.5" r="1.6"/><circle cx="11.5" cy="6" r="1.6"/><path d="M4.5 5.1v5.8M11.5 7.6c0 2.4-3 2-6.4 3.6"/></g><text class="n-label" x="80" y="82">Git repo</text><text class="n-sub" x="80" y="98">main branch</text></g><g class="node t-blue" id="n-chat"><rect class="n-card" x="862.8000000000001" y="56" width="188" height="58" rx="11"/><rect class="n-ring" x="862.8000000000001" y="56" width="188" height="58" rx="11"/><rect class="n-ibg" x="873.8000000000001" y="70" width="30" height="30" rx="8"/><g class="n-icon" transform="translate(880.8000000000001 77)"><path d="M2.5 3h11v7.5H7L4 13.2v-2.7H2.5z"/></g><text class="n-label" x="912.8000000000001" y="82">Slack</text><text class="n-sub" x="912.8000000000001" y="98">#releases</text></g><g class="node t-blue" id="n-build"><rect class="n-card" x="30" y="248" width="188" height="58" rx="11"/><rect class="n-ring" x="30" y="248" width="188" height="58" rx="11"/><rect class="n-ibg" x="41" y="262" width="30" height="30" rx="8"/><g class="n-icon" transform="translate(48 269)"><path d="M8 2v2.2M8 11.8V14M2 8h2.2M11.8 8H14M3.8 3.8l1.5 1.5M10.7 10.7l1.5 1.5M12.2 3.8l-1.5 1.5M5.3 10.7l-1.5 1.5"/><circle cx="8" cy="8" r="2.4"/></g><text class="n-label" x="80" y="274">Build</text><text class="n-sub" x="80" y="290">docker build</text></g><g class="node t-green" id="n-test"><rect class="n-card" x="307.6" y="248" width="188" height="58" rx="11"/><rect class="n-ring" x="307.6" y="248" width="188" height="58" rx="11"/><rect class="n-ibg" x="318.6" y="262" width="30" height="30" rx="8"/><g class="n-icon" transform="translate(325.6 269)"><circle cx="8" cy="8" r="6"/><path d="m5.2 8.2 2 2 3.8-4"/></g><text class="n-label" x="357.6" y="274">Test</text><text class="n-sub" x="357.6" y="290">unit + e2e</text></g><g class="node t-orange" id="n-registry"><rect class="n-card" x="585.2" y="248" width="188" height="58" rx="11"/><rect class="n-ring" x="585.2" y="248" width="188" height="58" rx="11"/><rect class="n-ibg" x="596.2" y="262" width="30" height="30" rx="8"/><g class="n-icon" transform="translate(603.2 269)"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/></g><text class="n-label" x="635.2" y="274">Registry</text><text class="n-sub" x="635.2" y="290">image v42</text></g><g class="node t-green" id="n-staging"><rect class="n-card" x="307.6" y="402" width="188" height="58" rx="11"/><rect class="n-ring" x="307.6" y="402" width="188" height="58" rx="11"/><rect class="n-ibg" x="318.6" y="416" width="30" height="30" rx="8"/><g class="n-icon" transform="translate(325.6 423)"><path d="M8 1.8l5.4 3.1v6.2L8 14.2l-5.4-3.1V4.9z"/><path d="M8 5.5v5M5.6 6.8 8 8.1l2.4-1.3"/></g><text class="n-label" x="357.6" y="428">Staging</text><text class="n-sub" x="357.6" y="444">auto deploy</text></g><g class="node t-orange" id="n-gate"><rect class="n-card" x="585.2" y="402" width="188" height="58" rx="11"/><rect class="n-ring" x="585.2" y="402" width="188" height="58" rx="11"/><rect class="n-ibg" x="596.2" y="416" width="30" height="30" rx="8"/><g class="n-icon" transform="translate(603.2 423)"><circle cx="6.5" cy="5.5" r="2.4"/><path d="M2 13.5c.5-2.4 2.2-3.7 4.5-3.7"/><path d="m9.5 11.5 1.6 1.6 3-3.2"/></g><text class="n-label" x="635.2" y="428">Approval gate</text><text class="n-sub" x="635.2" y="444">release manager</text></g><g class="node t-green" id="n-prod"><rect class="n-card" x="862.8000000000001" y="402" width="188" height="58" rx="11"/><rect class="n-ring" x="862.8000000000001" y="402" width="188" height="58" rx="11"/><rect class="n-ibg" x="873.8000000000001" y="416" width="30" height="30" rx="8"/><g class="n-icon" transform="translate(880.8000000000001 423)"><path d="M8 1.8l5.4 3.1v6.2L8 14.2l-5.4-3.1V4.9z"/><path d="M8 5.5v5M5.6 6.8 8 8.1l2.4-1.3"/></g><text class="n-label" x="912.8000000000001" y="428">Production</text><text class="n-sub" x="912.8000000000001" y="444">canary 10%</text></g><g class="node t-orange" id="n-mon"><rect class="n-card" x="862.8000000000001" y="556" width="188" height="58" rx="11"/><rect class="n-ring" x="862.8000000000001" y="556" width="188" height="58" rx="11"/><rect class="n-ibg" x="873.8000000000001" y="570" width="30" height="30" rx="8"/><g class="n-icon" transform="translate(880.8000000000001 577)"><path d="M1.5 8h3l1.5-4 3 8 1.5-4h4"/></g><text class="n-label" x="912.8000000000001" y="582">Monitoring</text><text class="n-sub" x="912.8000000000001" y="598">error rate</text></g><g id="am-pk"></g></svg></div></section>
+<aside class="am-side"><nav class="am-tabs" id="am-tabs"></nav><ol class="am-log" id="am-log"></ol></aside>
+</main>
+<footer class="am-bar"><div class="am-caption" id="am-caption"></div><span class="am-count" id="am-count"></span>
+<div class="am-ctl"><button id="am-prev" title="Previous step">&larr;</button><button id="am-play">Pause</button><button id="am-next" title="Next step">&rarr;</button>
+<select id="am-speed" title="Speed"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option></select><button id="am-theme">Theme</button></div></footer>
+<details class="am-edit"><summary>Edit spec (JSON)</summary><textarea id="am-json" spellcheck="false"></textarea><button id="am-apply">Apply</button><button id="am-copy">Copy</button></details>
+</div>
+<script type="application/json" id="am-spec">{"title":"Release pipeline","subtitle":"commit to production with a gate and a rollback","headline":"From commit to production, and how it fails safely","profile":"cicd","theme":"light","speed":1200,"lanes":[{"id":"src","label":"Source","tone":"gray","nodes":[{"id":"git","label":"Git repo","sub":"main branch","kind":"git","col":0},{"id":"chat","label":"Slack","sub":"#releases","kind":"chat","col":3}]},{"id":"pipe","label":"Pipeline","tone":"blue","nodes":[{"id":"build","label":"Build","sub":"docker build","kind":"build","col":0},{"id":"test","label":"Test","sub":"unit + e2e","kind":"test","col":1},{"id":"registry","label":"Registry","sub":"image v42","kind":"registry","col":2}]},{"id":"env","label":"Environments","tone":"green","nodes":[{"id":"staging","label":"Staging","sub":"auto deploy","kind":"cluster","col":1},{"id":"gate","label":"Approval gate","sub":"release manager","kind":"human","col":2},{"id":"prod","label":"Production","sub":"canary 10%","kind":"cluster","col":3}]},{"id":"fb","label":"Feedback","tone":"orange","nodes":[{"id":"mon","label":"Monitoring","sub":"error rate","kind":"monitor","col":3}]}],"edges":[{"id":"push","from":"git","to":"build","label":"push"},{"id":"compile","from":"build","to":"build","label":"compile"},{"id":"image","from":"build","to":"test","label":"image"},{"id":"run","from":"test","to":"test","label":"run suites"},{"id":"ok","from":"test","to":"registry","label":"green"},{"id":"red","from":"test","to":"chat","label":"red build"},{"id":"deploy","from":"registry","to":"staging","label":"deploy"},{"id":"promote","from":"staging","to":"gate","label":"smoke ok"},{"id":"release","from":"gate","to":"prod","label":"release"},{"id":"metrics","from":"prod","to":"mon","label":"metrics"}],"scenes":[{"label":"Merge to main","caption":"A merged pull request ships to production.","steps":[{"edge":"push","data":"PR #212","say":"A merged pull request lands on main."},{"edge":"compile","say":"The pipeline builds the container image."},{"edge":"image","data":"app:v42","say":"The image goes to the test stage."},{"edge":"run","say":"Unit and end-to-end suites run in parallel."},{"edge":"ok","data":"412 passed","say":"All 412 tests pass, so the image is published."},{"edge":"deploy","data":"v42","say":"Staging deploys v42 automatically."},{"edge":"promote","data":"smoke ok","say":"Smoke tests pass and the release waits for a human."},{"edge":"release","data":"approved","say":"The release manager approves a 10 percent canary."}]},{"label":"Failing test blocks it","caption":"A red build never reaches staging.","steps":[{"edge":"push","data":"PR #213","say":"Another change lands on main."},{"edge":"image","data":"app:v43","say":"It builds fine and reaches the test stage."},{"edge":"run","say":"The end-to-end suite runs."},{"edge":"red","data":"1 failed","say":"One test fails: checkout total is wrong."},{"light":["chat"],"say":"The author gets a red build in Slack, nothing is deployed."}]},{"label":"Rollback","caption":"Production feedback closes the loop.","steps":[{"edge":"metrics","data":"errors 4.2%","say":"After release, the error rate in production jumps to 4.2 percent."},{"light":["mon"],"say":"The canary alert fires: the threshold is 1 percent."},{"edge":"metrics","back":true,"data":"rollback v41","say":"Monitoring triggers an automatic rollback to v41."},{"light":["prod"],"say":"Production is back on v41 within a minute."}]}]}</script>
+<script>// Icon paths (16x16 viewBox, stroke based) and the node kind vocabulary.
+
+const ICONS = {
+  browser: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6.5h12"/>',
+  phone: '<rect x="4.5" y="1.8" width="7" height="12.4" rx="1.6"/><path d="M7 12h2"/>',
+  user: '<circle cx="8" cy="5.5" r="2.6"/><path d="M3 13.5c.6-2.6 2.6-4 5-4s4.4 1.4 5 4"/>',
+  gateway: '<path d="M2 8h8"/><path d="M7.5 4.5 11 8l-3.5 3.5"/><path d="M13.5 3v10"/>',
+  service: '<path d="M8 1.8l5.5 3v6.4L8 14.2l-5.5-3V4.8z"/><path d="M2.5 4.8 8 7.8l5.5-3M8 7.8v6.4"/>',
+  lock: '<rect x="3.2" y="7" width="9.6" height="6.8" rx="1.4"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7"/>',
+  db: '<ellipse cx="8" cy="4" rx="5" ry="2"/><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4"/><path d="M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>',
+  bolt: '<path d="M9 1.8 3.8 9H8l-1 5.2L12.2 7H8z"/>',
+  search: '<circle cx="7" cy="7" r="4"/><path d="m10 10 3.6 3.6"/>',
+  queue: '<rect x="2" y="3" width="12" height="2.4" rx="1"/><rect x="2" y="6.8" width="12" height="2.4" rx="1"/><rect x="2" y="10.6" width="12" height="2.4" rx="1"/>',
+  bell: '<path d="M4 11V7.5a4 4 0 0 1 8 0V11l1.2 1.5H2.8z"/><path d="M6.6 14a1.5 1.5 0 0 0 2.8 0"/>',
+  sparkle: '<path d="M8 1.8 9.4 6.6 14.2 8 9.4 9.4 8 14.2 6.6 9.4 1.8 8 6.6 6.6z"/>',
+  agent: '<rect x="3" y="5" width="10" height="8" rx="2"/><path d="M8 2.2V5M6 8.4v1M10 8.4v1M6 11h4"/>',
+  tool: '<path d="M10.5 2.5a3.2 3.2 0 0 0-3 4.4l-4.7 4.7a1.4 1.4 0 0 0 2 2l4.7-4.7a3.2 3.2 0 0 0 4.4-3l-2 2-1.8-.4-.4-1.8z"/>',
+  layers: '<path d="M8 2l6 3.2L8 8.4 2 5.2z"/><path d="m2 8 6 3.2L14 8M2 10.8 8 14l6-3.2"/>',
+  git: '<circle cx="4.5" cy="3.5" r="1.6"/><circle cx="4.5" cy="12.5" r="1.6"/><circle cx="11.5" cy="6" r="1.6"/><path d="M4.5 5.1v5.8M11.5 7.6c0 2.4-3 2-6.4 3.6"/>',
+  build: '<path d="M8 2v2.2M8 11.8V14M2 8h2.2M11.8 8H14M3.8 3.8l1.5 1.5M10.7 10.7l1.5 1.5M12.2 3.8l-1.5 1.5M5.3 10.7l-1.5 1.5"/><circle cx="8" cy="8" r="2.4"/>',
+  test: '<circle cx="8" cy="8" r="6"/><path d="m5.2 8.2 2 2 3.8-4"/>',
+  deploy: '<path d="M8 14V6.5"/><path d="M4.8 9.5 8 6.3l3.2 3.2"/><path d="M3 3h10"/>',
+  shield: '<path d="M8 1.8 13 3.6v4c0 3-2 5.2-5 6.6-3-1.4-5-3.6-5-6.6v-4z"/>',
+  cloud: '<path d="M4.6 12.5a3 3 0 0 1-.3-6 4 4 0 0 1 7.6 1 2.6 2.6 0 0 1-.5 5z"/>',
+  file: '<path d="M4 1.8h5.2L12.5 5v9.2H4z"/><path d="M9 1.8V5h3.5"/>',
+  plug: '<path d="M6 2v3M10 2v3"/><path d="M4 5h8v2.5a4 4 0 0 1-8 0z"/><path d="M8 11.5V14"/>',
+  approve: '<circle cx="6.5" cy="5.5" r="2.4"/><path d="M2 13.5c.5-2.4 2.2-3.7 4.5-3.7"/><path d="m9.5 11.5 1.6 1.6 3-3.2"/>',
+  hex: '<path d="M8 1.8l5.4 3.1v6.2L8 14.2l-5.4-3.1V4.9z"/><path d="M8 5.5v5M5.6 6.8 8 8.1l2.4-1.3"/>',
+  globe: '<circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 1.8 2 10.2 0 12M8 2c-2 1.8-2 10.2 0 12"/>',
+  pulse: '<path d="M1.5 8h3l1.5-4 3 8 1.5-4h4"/>',
+  split: '<path d="M2 8h4"/><path d="M6 8c2.5 0 2-4 5-4h3M6 8c2.5 0 2 4 5 4h3"/>',
+  chat: '<path d="M2.5 3h11v7.5H7L4 13.2v-2.7H2.5z"/>',
+  clock: '<circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/>',
+  box: '<rect x="2.5" y="2.5" width="11" height="11" rx="2"/>',
+};
+
+// kind -> { icon, tone }. Tones map to colours in the theme.
+const KINDS = {
+  // clients and people
+  client: { icon: 'browser', tone: 'blue' },
+  mobile: { icon: 'phone', tone: 'blue' },
+  user: { icon: 'user', tone: 'blue' },
+  human: { icon: 'approve', tone: 'orange' },
+  // edge and network
+  gateway: { icon: 'gateway', tone: 'blue' },
+  cdn: { icon: 'globe', tone: 'blue' },
+  lb: { icon: 'split', tone: 'blue' },
+  waf: { icon: 'shield', tone: 'red' },
+  // compute
+  service: { icon: 'service', tone: 'green' },
+  auth: { icon: 'lock', tone: 'green' },
+  worker: { icon: 'bolt', tone: 'purple' },
+  cluster: { icon: 'hex', tone: 'green' },
+  cloud: { icon: 'cloud', tone: 'gray' },
+  external: { icon: 'cloud', tone: 'gray' },
+  // data
+  db: { icon: 'db', tone: 'blue' },
+  cache: { icon: 'bolt', tone: 'red' },
+  search: { icon: 'search', tone: 'blue' },
+  storage: { icon: 'file', tone: 'orange' },
+  memory: { icon: 'layers', tone: 'teal' },
+  // messaging
+  queue: { icon: 'queue', tone: 'purple' },
+  topic: { icon: 'queue', tone: 'purple' },
+  notify: { icon: 'bell', tone: 'purple' },
+  // ai
+  llm: { icon: 'sparkle', tone: 'orange' },
+  agent: { icon: 'agent', tone: 'purple' },
+  orchestrator: { icon: 'agent', tone: 'purple' },
+  tool: { icon: 'tool', tone: 'teal' },
+  mcp: { icon: 'plug', tone: 'teal' },
+  guardrail: { icon: 'shield', tone: 'red' },
+  // delivery
+  git: { icon: 'git', tone: 'gray' },
+  build: { icon: 'build', tone: 'blue' },
+  test: { icon: 'test', tone: 'green' },
+  deploy: { icon: 'deploy', tone: 'purple' },
+  registry: { icon: 'box', tone: 'orange' },
+  // ops
+  monitor: { icon: 'pulse', tone: 'orange' },
+  scheduler: { icon: 'clock', tone: 'gray' },
+  chat: { icon: 'chat', tone: 'blue' },
+  box: { icon: 'box', tone: 'gray' },
+};
+
+const TONES = ['blue', 'green', 'purple', 'orange', 'red', 'teal', 'gray'];
+
+// Profiles: purpose-specific presets. Each one carries lane templates, the node kinds
+// that suit the purpose, the patterns that make a good diagram of that kind, and lint checks.
+
+const hasKind = (spec, ...kinds) => spec.lanes.some((l) => l.nodes.some((n) => kinds.includes(n.kind)));
+const kindOf = (spec, id) => spec.lanes.flatMap((l) => l.nodes).find((n) => n.id === id)?.kind;
+const sceneText = (spec) => spec.scenes.map((s) => `${s.label} ${s.caption || ''} ${s.steps.map((t) => t.say || '').join(' ')}`).join(' ').toLowerCase();
+
+const PROFILES = {
+  agentic: {
+    id: 'agentic',
+    title: 'Agentic / multi-agent',
+    summary: 'How an orchestrator plans, delegates to sub-agents, calls tools and MCP servers, uses memory, and asks a human when it matters.',
+    lanes: [
+      { label: 'Interface', tone: 'blue' }, { label: 'Orchestration', tone: 'purple' },
+      { label: 'Sub-agents', tone: 'purple' }, { label: 'Tools and context', tone: 'teal' }, { label: 'Models', tone: 'orange' },
+    ],
+    kinds: ['user', 'chat', 'orchestrator', 'agent', 'llm', 'tool', 'mcp', 'memory', 'guardrail', 'human', 'db', 'external'],
+    patterns: [
+      'One scene per question: "plan and delegate", "tool call with approval", "failure and retry".',
+      'Show fan-out with a step that lists several edges at once, then fan-in as separate reply steps (back: true).',
+      'Put every LLM call on a visible edge (agent to llm) with a data chip such as "prompt 2.1k tok".',
+      'Show the human-in-the-loop and the guardrail as nodes, not as footnotes.',
+      'Keep sub-agents in one lane so the delegation reads left to right.',
+    ],
+    check(spec) {
+      const w = [];
+      if (!hasKind(spec, 'llm')) w.push('agentic: add an "llm" node so the model calls are visible');
+      if (!hasKind(spec, 'orchestrator', 'agent')) w.push('agentic: add an "orchestrator" or "agent" node');
+      if (!hasKind(spec, 'tool', 'mcp')) w.push('agentic: add at least one "tool" or "mcp" node');
+      const toolIds = spec.lanes.flatMap((l) => l.nodes).filter((n) => ['tool', 'mcp'].includes(n.kind)).map((n) => n.id);
+      toolIds.forEach((id) => { if (!spec.edges.some((e) => e.to === id && ['agent', 'orchestrator'].includes(kindOf(spec, e.from)))) w.push(`agentic: tool "${id}" is never called by an agent: connect an agent to it`); });
+      if (!/retry|fail|error|fallback|reject|denied/.test(sceneText(spec))) w.push('agentic: no scene shows a failure, retry or rejection: add one, it is what makes the diagram honest');
+      return w;
+    },
+  },
+  infra: {
+    id: 'infra',
+    title: 'Infra / cloud flow',
+    summary: 'Traffic from the edge through load balancing, compute and data, with the control plane, observability and failure paths.',
+    lanes: [
+      { label: 'Users', tone: 'blue' }, { label: 'Edge', tone: 'blue' }, { label: 'Compute', tone: 'green' },
+      { label: 'Data', tone: 'orange' }, { label: 'Observability', tone: 'gray' },
+    ],
+    kinds: ['user', 'cdn', 'waf', 'lb', 'gateway', 'cluster', 'service', 'worker', 'db', 'cache', 'storage', 'queue', 'monitor', 'scheduler', 'cloud'],
+    patterns: [
+      'Scenes: "steady state", "cache miss", "failover" or "scale out".',
+      'Use "metric" on the busy nodes (req/s, p95) and "status": "warn" or "err" to show degradation.',
+      'Name regions or zones in lane labels, not in node labels.',
+      'Show the control plane (deploy, autoscale) as its own scene instead of mixing it into request flow.',
+    ],
+    check(spec) {
+      const w = [];
+      if (!hasKind(spec, 'db', 'storage', 'cache')) w.push('infra: add a data node (db, cache or storage)');
+      if (!hasKind(spec, 'lb', 'gateway', 'cdn', 'waf')) w.push('infra: add an edge node (cdn, waf, lb or gateway)');
+      if (!hasKind(spec, 'monitor')) w.push('infra: add a "monitor" node: infra diagrams without observability hide the part people debug');
+      return w;
+    },
+  },
+  e2e: {
+    id: 'e2e',
+    title: 'Software end-to-end flow',
+    summary: 'One user journey through client, gateway, services, data and async work, with the real calls on the wires.',
+    lanes: [
+      { label: 'Clients', tone: 'blue' }, { label: 'Edge', tone: 'blue' }, { label: 'Services', tone: 'green' },
+      { label: 'Data', tone: 'orange' }, { label: 'Messaging', tone: 'purple' },
+    ],
+    kinds: ['client', 'mobile', 'user', 'gateway', 'auth', 'service', 'db', 'cache', 'search', 'queue', 'topic', 'worker', 'notify', 'external'],
+    patterns: [
+      'One running example through all scenes: one user, one order, one id.',
+      'Label edges with the real call or protocol: POST /orders, gRPC, SELECT, order.created.',
+      'Scenes: "happy path", "validation or auth failure", "async side effects".',
+      'Use data chips for payloads ("201 Created", "JWT") and replies with back: true.',
+    ],
+    check(spec) {
+      const w = [];
+      if (!hasKind(spec, 'client', 'mobile', 'user')) w.push('e2e: add where the journey starts (client, mobile or user)');
+      if (!hasKind(spec, 'db', 'storage', 'cache', 'search')) w.push('e2e: add where the data lives (db, cache, search or storage)');
+      if (spec.edges.filter((e) => !e.label).length > spec.edges.length / 2) w.push('e2e: most edges have no label: name the call or protocol on each');
+      return w;
+    },
+  },
+  cicd: {
+    id: 'cicd',
+    title: 'CI/CD and event-driven pipeline',
+    summary: 'Commit to production: build, test, gate, deploy, and the events or approvals along the way.',
+    lanes: [
+      { label: 'Source', tone: 'gray' }, { label: 'Pipeline', tone: 'blue' }, { label: 'Environments', tone: 'green' }, { label: 'Feedback', tone: 'orange' },
+    ],
+    kinds: ['git', 'build', 'test', 'registry', 'deploy', 'human', 'cluster', 'monitor', 'notify', 'queue', 'topic', 'scheduler'],
+    patterns: [
+      'Scenes: "merge to main", "failing test blocks the release", "rollback".',
+      'Show the approval gate and the registry as nodes.',
+      'Use "self" edges (from equal to) for steps that run on one node, like build or test.',
+      'For event-driven flows, put the topic in the middle lane and fan out to consumers.',
+    ],
+    check(spec) {
+      const w = [];
+      if (!hasKind(spec, 'git')) w.push('cicd: add a "git" node as the trigger');
+      if (!hasKind(spec, 'deploy', 'cluster')) w.push('cicd: add a "deploy" or "cluster" node as the target');
+      if (!/fail|block|rollback|revert|reject|red/.test(sceneText(spec))) w.push('cicd: no scene shows a failing build, a blocked release or a rollback');
+      return w;
+    },
+  },
+  generic: {
+    id: 'generic',
+    title: 'Generic system flow',
+    summary: 'Any system where something moves between parts. Use a specific profile when one fits.',
+    lanes: [{ label: 'Inputs', tone: 'blue' }, { label: 'Core', tone: 'green' }, { label: 'Outputs', tone: 'orange' }],
+    kinds: ['client', 'service', 'db', 'queue', 'external'],
+    patterns: ['2 to 4 scenes, 3 to 7 steps each.', 'One plain sentence per step in "say".'],
+    check() { return []; },
+  },
+};
+
+const PROFILE_IDS = Object.keys(PROFILES);
+
+// Spec normalisation and validation. Never throws: returns { spec, errors, warnings }.
+
+
+function normalizeSpec(input) {
+  const errors = [], warnings = [];
+  const raw = input && typeof input === 'object' ? input : {};
+  const spec = {
+    title: String(raw.title || 'Untitled diagram'),
+    subtitle: raw.subtitle ? String(raw.subtitle) : '',
+    headline: raw.headline ? String(raw.headline) : '',
+    profile: raw.profile && PROFILES[raw.profile] ? raw.profile : 'generic',
+    theme: raw.theme === 'dark' ? 'dark' : 'light',
+    accent: typeof raw.accent === 'string' && /^#[0-9a-f]{3,8}$/i.test(raw.accent) ? raw.accent : '',
+    speed: Number(raw.speed) > 100 ? Number(raw.speed) : 1300,
+    lanes: [], edges: [], scenes: [],
+  };
+  if (raw.profile && !PROFILES[raw.profile]) warnings.push(`unknown profile "${raw.profile}": using "generic"`);
+  if (!Array.isArray(raw.lanes) || !raw.lanes.length) { errors.push('"lanes" must be a non-empty array'); return { spec, errors, warnings }; }
+
+  const ids = new Set();
+  raw.lanes.forEach((l, li) => {
+    const lane = { id: String(l.id || `lane${li + 1}`), label: String(l.label ?? l.id ?? ''), tone: l.tone || 'gray', nodes: [] };
+    if (!TONES.includes(lane.tone)) { errors.push(`lane "${lane.id}": unknown tone "${lane.tone}" (use ${TONES.join(', ')})`); lane.tone = 'gray'; }
+    if (!Array.isArray(l.nodes) || !l.nodes.length) errors.push(`lane "${lane.id}" has no nodes`);
+    (l.nodes || []).forEach((n) => {
+      if (!n || !n.id) { errors.push(`lane "${lane.id}": a node has no "id"`); return; }
+      if (ids.has(n.id)) { errors.push(`duplicate node id "${n.id}"`); return; }
+      ids.add(n.id);
+      const kind = n.kind || 'box';
+      if (!KINDS[kind]) warnings.push(`node "${n.id}": unknown kind "${kind}", drawn as "box"`);
+      const k = KINDS[kind] || KINDS.box;
+      const tone = n.tone || k.tone;
+      if (!TONES.includes(tone)) errors.push(`node "${n.id}": unknown tone "${tone}"`);
+      const node = { id: String(n.id), label: String(n.label ?? n.id), sub: n.sub ? String(n.sub) : '', kind: KINDS[kind] ? kind : 'box', tone: TONES.includes(tone) ? tone : 'gray', icon: k.icon, metric: n.metric ? String(n.metric) : '', status: ['ok', 'warn', 'err'].includes(n.status) ? n.status : '' };
+      if (n.col != null) { if (typeof n.col !== 'number' || n.col < 0) errors.push(`node "${n.id}": "col" must be a number >= 0`); else node.col = n.col; }
+      if (node.label.length > 19) warnings.push(`node "${node.id}": label is ${node.label.length} chars, over 19: it will be cut off`);
+      if (node.sub.length > (node.metric ? 14 : 24)) warnings.push(`node "${node.id}": sub is too long (${node.sub.length} chars, max ${node.metric ? 14 : 24})`);
+      lane.nodes.push(node);
+    });
+    spec.lanes.push(lane);
+  });
+  if (errors.length) return { spec, errors, warnings };
+
+  const eids = new Set();
+  (raw.edges || []).forEach((e, i) => {
+    if (!e || !ids.has(e.from) || !ids.has(e.to)) { errors.push(`edge #${i + 1}: "from" and "to" must be node ids (got "${e && e.from}" -> "${e && e.to}")`); return; }
+    const id = String(e.id || `${e.from}->${e.to}`);
+    if (eids.has(id)) { errors.push(`duplicate edge id "${id}": give edges between the same nodes explicit ids`); return; }
+    eids.add(id);
+    spec.edges.push({ id, from: e.from, to: e.to, label: e.label ? String(e.label) : '' });
+    if (e.label && String(e.label).length > 22) warnings.push(`edge "${id}": label is long (${String(e.label).length} chars)`);
+  });
+  if (!spec.edges.length) errors.push('"edges" must not be empty');
+
+  const used = new Set(), back = new Set();
+  (raw.scenes || []).forEach((s, si) => {
+    const scene = { label: String(s.label || `Scene ${si + 1}`), caption: s.caption ? String(s.caption) : '', steps: [] };
+    (s.steps || []).forEach((st, k) => {
+      const o = typeof st === 'string' ? { edge: st } : st || {};
+      const list = [];
+      const push = (x) => {
+        const it = typeof x === 'string' ? { edge: x } : x;
+        if (!it || !eids.has(it.edge)) { errors.push(`scene "${scene.label}" step ${k + 1}: unknown edge "${it && it.edge}"`); return; }
+        used.add(it.edge);
+        if (it.back) back.add(it.edge);
+        list.push({ edge: it.edge, back: !!it.back, data: it.data ? String(it.data) : '' });
+      };
+      if (o.edge) push({ edge: o.edge, back: o.back, data: o.data });
+      (o.edges || []).forEach(push);
+      const light = (o.light || []).filter((id) => { if (!ids.has(id)) { errors.push(`scene "${scene.label}" step ${k + 1}: unknown node "${id}" in "light"`); return false; } return true; });
+      if (!list.length && !light.length && !o.say) { warnings.push(`scene "${scene.label}" step ${k + 1} does nothing`); return; }
+      const say = o.say ? String(o.say) : '';
+      if (say.length > 110) warnings.push(`scene "${scene.label}" step ${k + 1}: "say" is ${say.length} chars: keep captions under 110`);
+      if (!say) warnings.push(`scene "${scene.label}" step ${k + 1}: add a "say" caption`);
+      scene.steps.push({ edges: list, light, say, ms: Number(o.ms) > 100 ? Number(o.ms) : 0 });
+    });
+    if (!scene.steps.length) errors.push(`scene "${scene.label}" has no steps`);
+    spec.scenes.push(scene);
+  });
+  if (!spec.scenes.length) errors.push('"scenes" must have at least one scene');
+  spec.edges.forEach((e) => { e.bi = back.has(e.id); if (!used.has(e.id)) warnings.push(`edge "${e.id}" is never used in a scene`); });
+  spec.lanes.forEach((l) => l.nodes.forEach((n) => {
+    const touched = spec.edges.some((e) => e.from === n.id || e.to === n.id);
+    if (!touched) warnings.push(`node "${n.id}" has no edges`);
+  }));
+  return { spec, errors, warnings };
+}
+
+// Deterministic layout: lanes stacked top to bottom, nodes spread across columns,
+// edges routed orthogonally through the channels between lanes.
+
+const G = {
+  nodeW: 188, nodeH: 58, gapX: 52, marginX: 30, marginY: 26,
+  laneTop: 30, lanePadB: 18, chanBase: 48, slot: 15, laneInset: 8,
+};
+
+function roundedPath(pts, r = 9) {
+  if (pts.length < 2) return '';
+  let d = `M${pts[0].x} ${pts[0].y}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1], p1 = pts[i], p2 = pts[i + 1];
+    const l1 = Math.hypot(p1.x - p0.x, p1.y - p0.y), l2 = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    const rr = Math.min(r, l1 / 2, l2 / 2);
+    const a = { x: p1.x - ((p1.x - p0.x) / l1) * rr, y: p1.y - ((p1.y - p0.y) / l1) * rr };
+    const b = { x: p1.x + ((p2.x - p1.x) / l2) * rr, y: p1.y + ((p2.y - p1.y) / l2) * rr };
+    d += ` L${a.x} ${a.y} Q${p1.x} ${p1.y} ${b.x} ${b.y}`;
+  }
+  const last = pts[pts.length - 1];
+  return d + ` L${last.x} ${last.y}`;
+}
+
+function simplify(pts) {
+  const out = [];
+  for (const p of pts) {
+    const q = out[out.length - 1];
+    if (q && Math.abs(q.x - p.x) < 0.01 && Math.abs(q.y - p.y) < 0.01) continue;
+    out.push(p);
+  }
+  for (let i = out.length - 2; i > 0; i--) {
+    const a = out[i - 1], b = out[i], c = out[i + 1];
+    if ((Math.abs(a.x - b.x) < 0.01 && Math.abs(b.x - c.x) < 0.01) || (Math.abs(a.y - b.y) < 0.01 && Math.abs(b.y - c.y) < 0.01)) out.splice(i, 1);
+  }
+  return out;
+}
+
+function layout(spec) {
+  const { nodeW, nodeH, gapX, marginX, marginY, laneTop, lanePadB, chanBase, slot, laneInset } = G;
+  const lanes = spec.lanes;
+  const nodeLane = {}, col = {};
+  lanes.forEach((l, li) => l.nodes.forEach((n) => { nodeLane[n.id] = li; }));
+
+  // columns
+  let maxCol = Math.max(...lanes.map((l) => l.nodes.length)) - 1;
+  lanes.forEach((l) => l.nodes.forEach((n) => { if (n.col != null) maxCol = Math.max(maxCol, n.col); }));
+  const C = maxCol + 1;
+  lanes.forEach((l) => {
+    const explicit = l.nodes.some((n) => n.col != null);
+    if (!explicit) {
+      const off = (C - l.nodes.length) / 2;
+      l.nodes.forEach((n, i) => { col[n.id] = off + i; });
+    } else {
+      const used = new Set(l.nodes.filter((n) => n.col != null).map((n) => n.col));
+      let next = 0;
+      l.nodes.forEach((n) => {
+        if (n.col != null) { col[n.id] = n.col; return; }
+        while (used.has(next)) next++;
+        col[n.id] = next; used.add(next);
+      });
+    }
+  });
+  // classify edges and assign channel slots
+  const info = spec.edges.map((e) => {
+    const a = nodeLane[e.from], b = nodeLane[e.to];
+    let type, ch;
+    if (e.from === e.to) { type = 'self'; ch = a - 1; }
+    else if (a < b) { type = 'down'; ch = a; }
+    else if (a > b) { type = 'up'; ch = a - 1; }
+    else {
+      const ca = col[e.from], cb = col[e.to];
+      const between = lanes[a].nodes.some((n) => n.id !== e.from && n.id !== e.to && col[n.id] > Math.min(ca, cb) && col[n.id] < Math.max(ca, cb));
+      type = between || Math.abs(ca - cb) < 0.01 ? 'arc' : 'side';
+      ch = a - 1;
+    }
+    return { e, type, ch, a, b };
+  });
+  // column pitch: wide enough that labels on side edges fit between neighbouring nodes
+  let colW = nodeW + gapX;
+  info.forEach((i) => {
+    if (i.type !== 'side' || !i.e.label) return;
+    const d = Math.abs(col[i.e.from] - col[i.e.to]);
+    colW = Math.max(colW, (i.e.label.length * 6.2 + 14 + 26 + nodeW) / d);
+  });
+  const width = marginX * 2 + (C - 1) * colW + nodeW;
+  const cx = (id) => marginX + nodeW / 2 + col[id] * colW;
+  const slots = {};
+  info.forEach((i) => {
+    if (i.type === 'side') return;
+    i.slot = slots[i.ch] = (slots[i.ch] ?? -1) + 1;
+  });
+  const chanH = (ch) => {
+    const n = (slots[ch] ?? -1) + 1;
+    if (ch === -1) return n ? chanBase / 2 + (n - 1) * slot + 18 : 0;
+    return Math.max(chanBase, 26 + n * slot);
+  };
+
+  // lane rects
+  const laneH = laneTop + nodeH + lanePadB;
+  let y = marginY + chanH(-1);
+  const laneRects = lanes.map((l, li) => {
+    const r = { id: l.id, x: laneInset / 2, y, w: width - laneInset, h: laneH };
+    y += laneH + chanH(li);
+    return r;
+  });
+  const height = y - chanH(lanes.length - 1) + marginY;
+  const nodes = {};
+  lanes.forEach((l, li) => l.nodes.forEach((n) => {
+    nodes[n.id] = { id: n.id, x: cx(n.id) - nodeW / 2, y: laneRects[li].y + laneTop, w: nodeW, h: nodeH, cx: cx(n.id), cy: laneRects[li].y + laneTop + nodeH / 2, lane: li };
+  }));
+
+  // ports
+  const side = (i) => {
+    switch (i.type) {
+      case 'down': return ['bottom', 'top'];
+      case 'up': return ['top', 'bottom'];
+      case 'arc': case 'self': return ['top', 'top'];
+      default: return nodes[i.e.from].cx < nodes[i.e.to].cx ? ['right', 'left'] : ['left', 'right'];
+    }
+  };
+  const ports = {};
+  info.forEach((i, idx) => {
+    const [ss, ts] = side(i);
+    i.ss = ss; i.ts = ts;
+    if (i.type === 'self') return;
+    (ports[`${i.e.from}:${ss}`] ||= []).push({ idx, end: 's', other: i.e.to });
+    (ports[`${i.e.to}:${ts}`] ||= []).push({ idx, end: 't', other: i.e.from });
+  });
+  Object.entries(ports).forEach(([key, list]) => {
+    const [id, sd] = key.split(':');
+    const horiz = sd === 'top' || sd === 'bottom';
+    list.sort((p, q) => horiz ? nodes[p.other].cx - nodes[q.other].cx || p.idx - q.idx : nodes[p.other].cy - nodes[q.other].cy || p.idx - q.idx);
+    const k = list.length;
+    const step = horiz ? Math.min(26, (nodeW - 44) / Math.max(k, 1)) : Math.min(14, (nodeH - 22) / Math.max(k, 1));
+    list.forEach((p, i) => { info[p.idx][p.end + 'off'] = k === 1 ? 0 : (i - (k - 1) / 2) * step; });
+  });
+  const port = (id, sd, off) => {
+    const n = nodes[id];
+    if (sd === 'top') return { x: n.cx + off, y: n.y };
+    if (sd === 'bottom') return { x: n.cx + off, y: n.y + n.h };
+    if (sd === 'left') return { x: n.x, y: n.cy + off };
+    return { x: n.x + n.w, y: n.cy + off };
+  };
+
+  const edges = {};
+  info.forEach((i) => {
+    const { e } = i;
+    let S = port(e.from, i.ss, i.soff || 0), T = port(e.to, i.ts, i.toff || 0), pts;
+    if (i.type === 'self') {
+      const n = nodes[e.from];
+      S = { x: n.cx + 30, y: n.y }; T = { x: n.cx + 70, y: n.y };
+      const ry = n.y - 12 - (i.slot || 0) * slot;
+      pts = [S, { x: S.x, y: ry }, { x: T.x, y: ry }, T];
+    } else if (i.type === 'down') {
+      const ry = laneRects[i.a].y + laneH + 14 + i.slot * slot;
+      pts = [S, { x: S.x, y: ry }, { x: T.x, y: ry }, T];
+    } else if (i.type === 'up' || i.type === 'arc') {
+      const ry = laneRects[i.a].y - 14 - i.slot * slot;
+      pts = [S, { x: S.x, y: ry }, { x: T.x, y: ry }, T];
+    } else if (Math.abs(S.y - T.y) < 0.5) {
+      pts = [S, T];
+    } else {
+      const mx = (S.x + T.x) / 2;
+      pts = [S, { x: mx, y: S.y }, { x: mx, y: T.y }, T];
+    }
+    pts = simplify(pts);
+    let len = 0, best = null;
+    for (let k = 0; k < pts.length - 1; k++) {
+      const l = Math.hypot(pts[k + 1].x - pts[k].x, pts[k + 1].y - pts[k].y);
+      len += l;
+      const horizontal = Math.abs(pts[k + 1].y - pts[k].y) < 0.5;
+      const score = l + (horizontal ? 1000 : 0);
+      if (!best || score > best.score) best = { score, a: pts[k], b: pts[k + 1] };
+    }
+    const mid = { x: (best.a.x + best.b.x) / 2, y: (best.a.y + best.b.y) / 2 };
+    const label = e.label || '';
+    const cw = label ? Math.round(label.length * 6.2 + 14) : 0;
+    edges[e.id] = { id: e.id, from: e.from, to: e.to, pts, d: roundedPath(pts), len, type: i.type, chip: label ? { x: mid.x - cw / 2, y: mid.y - 8, w: cw, h: 16, cx: mid.x, cy: mid.y } : null };
+  });
+
+  return { width, height, lanes: laneRects, nodes, edges, cols: C };
+}
+
+// --- geometry lint ---------------------------------------------------------
+function geometryWarnings(spec, geom) {
+  const out = [];
+  const hit = (a, b, r) => {
+    const x1 = Math.min(a.x, b.x), x2 = Math.max(a.x, b.x), y1 = Math.min(a.y, b.y), y2 = Math.max(a.y, b.y);
+    const pad = 3;
+    return x2 > r.x + pad && x1 < r.x + r.w - pad && y2 > r.y + pad && y1 < r.y + r.h - pad;
+  };
+  Object.values(geom.edges).forEach((ed) => {
+    Object.values(geom.nodes).forEach((n) => {
+      if (n.id === ed.from || n.id === ed.to) return;
+      for (let k = 0; k < ed.pts.length - 1; k++) {
+        if (hit(ed.pts[k], ed.pts[k + 1], n)) { out.push(`edge "${ed.id}" passes through node "${n.id}": move a node with "col" or add an intermediate lane`); return; }
+      }
+    });
+    if (ed.chip) {
+      Object.values(geom.nodes).forEach((n) => {
+        if (ed.chip.x < n.x + n.w && ed.chip.x + ed.chip.w > n.x && ed.chip.y < n.y + n.h && ed.chip.y + ed.chip.h > n.y) out.push(`label of edge "${ed.id}" overlaps node "${n.id}": shorten the label or widen the gap`);
+      });
+    }
+  });
+  const chips = Object.values(geom.edges).filter((e) => e.chip);
+  for (let i = 0; i < chips.length; i++) for (let j = i + 1; j < chips.length; j++) {
+    const a = chips[i].chip, b = chips[j].chip;
+    if (a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y) out.push(`labels of edges "${chips[i].id}" and "${chips[j].id}" overlap: shorten one or route them through different lanes`);
+  }
+  return out;
+}
+
+// SVG drawing for the static layer (lanes, edges, nodes) plus the shared stylesheet.
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const SVG_CSS = `
+.am{--bg:#f4f5f9;--dot:#d6d9e4;--ink:#161b2e;--muted:#667089;--card:#fff;--line:#c5cbda;--accent:#3b6cf6;--glow:rgba(59,108,246,.28);
+--blue:#3b6cf6;--blue-bg:#eaf0ff;--green:#16a34a;--green-bg:#e8f8ee;--purple:#7c3aed;--purple-bg:#f2ecff;--orange:#e8710a;--orange-bg:#fff2e2;--red:#e5484d;--red-bg:#ffecec;--teal:#0d9488;--teal-bg:#e3faf6;--gray:#64748b;--gray-bg:#eef1f6;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444;
+font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.am[data-theme=dark]{--bg:#0f1320;--dot:#222a3e;--ink:#e8ecf7;--muted:#8d97b3;--card:#1a2033;--line:#3a4462;--accent:#6b93ff;--glow:rgba(107,147,255,.35);
+--blue:#6b93ff;--blue-bg:#1b2750;--green:#3dd68c;--green-bg:#143325;--purple:#a78bfa;--purple-bg:#2a2150;--orange:#fb9a3c;--orange-bg:#3a2713;--red:#ff7a7f;--red-bg:#3b1b1f;--teal:#2dd4bf;--teal-bg:#10312d;--gray:#9aa6c0;--gray-bg:#1d2438}
+@media (prefers-color-scheme:dark){.am.auto{--bg:#0f1320;--dot:#222a3e;--ink:#e8ecf7;--muted:#8d97b3;--card:#1a2033;--line:#3a4462;--accent:#6b93ff;--glow:rgba(107,147,255,.35);--blue:#6b93ff;--blue-bg:#1b2750;--green:#3dd68c;--green-bg:#143325;--purple:#a78bfa;--purple-bg:#2a2150;--orange:#fb9a3c;--orange-bg:#3a2713;--red:#ff7a7f;--red-bg:#3b1b1f;--teal:#2dd4bf;--teal-bg:#10312d;--gray:#9aa6c0;--gray-bg:#1d2438}}
+.am .t-blue{--c:var(--blue);--cb:var(--blue-bg)}.am .t-green{--c:var(--green);--cb:var(--green-bg)}.am .t-purple{--c:var(--purple);--cb:var(--purple-bg)}
+.am .t-orange{--c:var(--orange);--cb:var(--orange-bg)}.am .t-red{--c:var(--red);--cb:var(--red-bg)}.am .t-teal{--c:var(--teal);--cb:var(--teal-bg)}.am .t-gray{--c:var(--gray);--cb:var(--gray-bg)}
+.am .lane-bg{fill:var(--cb);fill-opacity:.55;stroke:var(--c);stroke-opacity:.22;stroke-width:1}
+.am .lane-label{font:600 9.5px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;fill:var(--c);opacity:.85}
+.am .e-base{fill:none;stroke:var(--line);stroke-width:1.5}.am .e-hot{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round;opacity:0}
+.am .edge.on .e-hot{opacity:1}.am .edge.done .e-hot{opacity:.42;marker-end:url(#am-ah-hot)}.am .edge.bi .e-base{marker-start:url(#am-ah)}.am .e-base{marker-end:url(#am-ah)}
+.am .edge.done.bi .e-hot{marker-start:url(#am-ah-hot)}
+.am .chip rect{fill:var(--card);stroke:var(--line);stroke-width:1}.am .chip text{font:500 9.5px ui-monospace,SFMono-Regular,Menlo,monospace;fill:var(--muted);text-anchor:middle}
+.am .chip.on rect{stroke:var(--accent)}.am .chip.on text{fill:var(--accent)}
+.am .n-card{fill:var(--card);stroke:var(--line);stroke-width:1;filter:url(#am-sh)}.am .n-ring{fill:none;stroke:var(--accent);stroke-width:2.2;opacity:0}
+.am .node.seen .n-card{stroke:var(--c)}.am .node.on .n-ring{opacity:1;filter:url(#am-glow)}.am .node.lit .n-ring{opacity:.8}
+.am .n-ibg{fill:var(--cb)}.am .n-icon{fill:none;stroke:var(--c);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.am .n-label{font:600 12.5px Inter,ui-sans-serif,system-ui,sans-serif;fill:var(--ink)}.am .n-sub{font:500 9.5px ui-monospace,SFMono-Regular,Menlo,monospace;fill:var(--muted)}
+.am .n-metric{font:500 8.5px ui-monospace,SFMono-Regular,Menlo,monospace;fill:var(--muted);text-anchor:end}
+.am .st-ok{fill:var(--ok)}.am .st-warn{fill:var(--warn)}.am .st-err{fill:var(--err)}
+.am .pk-halo{fill:var(--accent);opacity:.25}.am .pk-dot{fill:var(--accent)}.am .pk-chip rect{fill:var(--accent)}.am .pk-chip text{font:600 9.5px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#fff;text-anchor:middle}
+`;
+
+function defs() {
+  return `<defs>
+<marker id="am-ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5 8.5 5 1 8.5z" fill="var(--line)"/></marker>
+<marker id="am-ah-hot" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5 8.5 5 1 8.5z" fill="var(--accent)"/></marker>
+<filter id="am-sh" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="1" stdDeviation="1.6" flood-color="#1b2540" flood-opacity=".10"/></filter>
+<filter id="am-glow" x="-20%" y="-30%" width="140%" height="160%"><feDropShadow dx="0" dy="0" stdDeviation="3.2" flood-color="var(--accent)" flood-opacity=".55"/></filter>
+</defs>`;
+}
+
+function drawBody(spec, geom) {
+  let s = defs();
+  spec.lanes.forEach((l, i) => {
+    const r = geom.lanes[i];
+    s += `<g class="lane t-${l.tone}"><rect class="lane-bg" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="14"/><text class="lane-label" x="${r.x + 16}" y="${r.y + 19}">${esc(l.label.toUpperCase())}</text></g>`;
+  });
+  spec.edges.forEach((e) => {
+    const g = geom.edges[e.id];
+    s += `<g class="edge${e.bi ? ' bi' : ''}" id="e-${esc(e.id)}"><path class="e-base" d="${g.d}"/><path class="e-hot" d="${g.d}"/></g>`;
+  });
+  spec.edges.forEach((e) => {
+    const g = geom.edges[e.id];
+    if (!g.chip) return;
+    s += `<g class="chip" id="c-${esc(e.id)}"><rect x="${g.chip.x}" y="${g.chip.y}" width="${g.chip.w}" height="${g.chip.h}" rx="8"/><text x="${g.chip.cx}" y="${g.chip.cy + 3.4}">${esc(e.label)}</text></g>`;
+  });
+  spec.lanes.forEach((l) => l.nodes.forEach((n) => {
+    const p = geom.nodes[n.id];
+    s += `<g class="node t-${n.tone}" id="n-${esc(n.id)}">`
+      + `<rect class="n-card" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="11"/><rect class="n-ring" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="11"/>`
+      + `<rect class="n-ibg" x="${p.x + 11}" y="${p.y + 14}" width="30" height="30" rx="8"/>`
+      + `<g class="n-icon" transform="translate(${p.x + 18} ${p.y + 21})">${ICONS[n.icon] || ICONS.box}</g>`
+      + `<text class="n-label" x="${p.x + 50}" y="${p.y + (n.sub ? 26 : 34)}">${esc(n.label)}</text>`
+      + (n.sub ? `<text class="n-sub" x="${p.x + 50}" y="${p.y + 42}">${esc(n.sub)}</text>` : '')
+      + (n.status ? `<circle class="st-${n.status}" cx="${p.x + p.w - 13}" cy="${p.y + 13}" r="3.6"/>` : '')
+      + (n.metric ? `<text class="n-metric" id="m-${esc(n.id)}" x="${p.x + p.w - 10}" y="${p.y + p.h - 9}">${esc(n.metric)}</text>` : '')
+      + `</g>`;
+  }));
+  s += '<g id="am-pk"></g>';
+  return s;
+}
+
+function drawSvg(spec, geom, attrs = '') {
+  return `<svg class="am-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${geom.width} ${geom.height}" role="img" aria-label="${esc(spec.title)}" ${attrs}>${drawBody(spec, geom)}</svg>`;
+}
+
+// Browser runtime. Concatenated after icons, profiles, spec, layout and draw (see scripts/build.mjs).
+// Everything is a pure function of (scene, time), so live playback, seeking and video capture share one code path.
+function amBoot() {
+  const $ = (s, r) => (r || document).querySelector(s);
+  const root = $('#am-root');
+  const q = new URLSearchParams(location.search);
+  const state = { scene: 0, t: 0, playing: q.get('autoplay') !== '0', speed: Number(q.get('speed')) || 1, tour: true };
+  let spec, geom, tls = [];
+
+  const ease = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+  const HOLD = 420;
+
+  function timeline(scene) {
+    let t = 0;
+    const items = scene.steps.map((st, i) => {
+      const dur = st.ms || (st.edges.length ? spec.speed : 1500);
+      const it = { i, start: t, dur };
+      t += dur + HOLD;
+      return it;
+    });
+    return { items, total: t + 800 };
+  }
+
+  function showErrors(errs) {
+    const box = $('#am-errors');
+    box.hidden = !errs.length;
+    box.textContent = errs.join('\n');
+  }
+
+  function load(raw, keepScene) {
+    const r = normalizeSpec(raw);
+    showErrors(r.errors);
+    if (r.errors.length) return false;
+    spec = r.spec;
+    geom = layout(spec);
+    $('#am-stage').innerHTML = drawSvg(spec, geom);
+    root.dataset.theme = q.get('theme') || spec.theme;
+    if (spec.accent) root.style.setProperty('--accent', spec.accent);
+    $('#am-title').textContent = spec.title;
+    $('#am-subtitle').textContent = spec.subtitle;
+    $('#am-headline').textContent = spec.headline || spec.title;
+    $('#am-profile').textContent = spec.profile;
+    document.title = spec.title;
+    tls = spec.scenes.map(timeline);
+    const tabs = $('#am-tabs');
+    tabs.innerHTML = '';
+    spec.scenes.forEach((s, i) => {
+      const b = document.createElement('button');
+      b.textContent = s.label;
+      b.dataset.i = i;
+      b.onclick = () => { setScene(i); state.playing = true; syncPlay(); };
+      tabs.appendChild(b);
+    });
+    if (!keepScene) state.scene = Math.min(Number(q.get('scene')) || 0, spec.scenes.length - 1);
+    state.scene = Math.min(state.scene, spec.scenes.length - 1);
+    setScene(state.scene);
+    return true;
+  }
+
+  function setScene(i) {
+    state.scene = i;
+    state.t = 0;
+    [...$('#am-tabs').children].forEach((b, k) => b.classList.toggle('on', k === i));
+    const log = $('#am-log');
+    log.innerHTML = '';
+    spec.scenes[i].steps.forEach((st, k) => {
+      const li = document.createElement('li');
+      li.textContent = st.say || (st.edges[0] ? st.edges[0].edge : '...');
+      li.onclick = () => { state.t = tls[i].items[k].start; state.playing = false; syncPlay(); draw(); };
+      log.appendChild(li);
+    });
+    draw();
+  }
+
+  function jitter(text, t, seed) {
+    const m = /\d[\d,]*(\.\d+)?/.exec(text);
+    if (!m) return text;
+    const raw = m[0], dec = (m[1] || '').length - (m[1] ? 1 : 0), commas = raw.includes(',');
+    const v = parseFloat(raw.replace(/,/g, ''));
+    const nv = v * (1 + 0.018 * Math.sin(t / 650 + seed * 1.7) + 0.01 * Math.sin(t / 230 + seed));
+    let out = nv.toFixed(dec);
+    if (commas) out = Number(out).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    return text.replace(raw, out);
+  }
+
+  function draw() {
+    const scene = spec.scenes[state.scene], tl = tls[state.scene], t = state.t;
+    const svg = $('#am-stage svg');
+    svg.querySelectorAll('.node').forEach((n) => n.classList.remove('on', 'seen', 'lit'));
+    svg.querySelectorAll('.edge').forEach((n) => { n.classList.remove('on', 'done'); const h = n.querySelector('.e-hot'); h.style.strokeDasharray = ''; h.style.strokeDashoffset = ''; });
+    svg.querySelectorAll('.chip').forEach((n) => n.classList.remove('on'));
+    const pk = $('#am-pk');
+    let packets = '';
+    let current = -1;
+    tl.items.forEach((it) => {
+      const st = scene.steps[it.i];
+      if (t < it.start) return;
+      current = it.i;
+      const end = it.start + it.dur;
+      const p = t >= end ? 1 : (t - it.start) / it.dur;
+      st.edges.forEach((e) => {
+        const ge = geom.edges[e.edge], el = $('#e-' + CSS.escape(e.edge), svg), hot = el.querySelector('.e-hot');
+        const to = e.back ? ge.from : ge.to, from = e.back ? ge.to : ge.from;
+        $('#n-' + CSS.escape(from), svg).classList.add('seen');
+        if (t >= end) {
+          el.classList.add('done');
+          $('#n-' + CSS.escape(to), svg).classList.add('seen');
+          if (t < end + HOLD + 200) $('#n-' + CSS.escape(to), svg).classList.add('on');
+          return;
+        }
+        const L = ge.len, ep = ease(p);
+        el.classList.add('on');
+        const c = $('#c-' + CSS.escape(e.edge), svg);
+        if (c) c.classList.add('on');
+        hot.style.strokeDasharray = `${L * ep} ${L + 40}`;
+        hot.style.strokeDashoffset = e.back ? `${-(L * (1 - ep))}` : '0';
+        const base = el.querySelector('.e-base');
+        const pt = base.getPointAtLength(e.back ? L * (1 - ep) : L * ep);
+        $('#n-' + CSS.escape(from), svg).classList.add('on');
+        packets += `<g><circle class="pk-halo" cx="${pt.x}" cy="${pt.y}" r="11"/><circle class="pk-dot" cx="${pt.x}" cy="${pt.y}" r="5"/></g>`;
+        if (e.data) {
+          const w = Math.round(e.data.length * 6.1 + 14);
+          const left = ge.pts.reduce((a, p) => a + p.x, 0) / ge.pts.length > geom.width * 0.62;
+          const x = left ? pt.x - 15 - w : pt.x + 15;
+          packets += `<g class="pk-chip"><rect x="${x}" y="${pt.y - 8.5}" width="${w}" height="17" rx="8.5"/><text x="${x + w / 2}" y="${pt.y + 3.6}">${esc(e.data)}</text></g>`;
+        }
+      });
+      if (t < end + HOLD) st.light.forEach((id) => $('#n-' + CSS.escape(id), svg).classList.add('lit'));
+      st.light.forEach((id) => { if (t >= end) $('#n-' + CSS.escape(id), svg).classList.add('seen'); });
+    });
+    pk.innerHTML = packets;
+    spec.lanes.forEach((l) => l.nodes.forEach((n) => { if (n.metric) { const m = $('#m-' + CSS.escape(n.id), svg); if (m) m.textContent = jitter(n.metric, t, n.id.length); } }));
+    const cap = current >= 0 && scene.steps[current].say ? scene.steps[current].say : scene.caption;
+    $('#am-caption').textContent = cap || '';
+    $('#am-count').textContent = current >= 0 ? `${current + 1}/${scene.steps.length}` : `0/${scene.steps.length}`;
+    [...$('#am-log').children].forEach((li, k) => li.classList.toggle('on', k === current));
+    [...$('#am-log').children].forEach((li, k) => li.classList.toggle('past', k < current));
+  }
+
+  let last = 0;
+  function frame(ts) {
+    const dt = Math.min(64, ts - last || 16);
+    last = ts;
+    if (state.playing && spec) {
+      state.t += dt * state.speed;
+      if (state.t >= tls[state.scene].total) {
+        if (state.tour && spec.scenes.length > 1) setScene((state.scene + 1) % spec.scenes.length);
+        else { state.t = 0; }
+      }
+      draw();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function syncPlay() { $('#am-play').textContent = state.playing ? 'Pause' : 'Play'; }
+  function stepBy(d) {
+    const items = tls[state.scene].items;
+    let k = items.findIndex((it) => it.start > state.t + 1);
+    if (d < 0) { k = (k === -1 ? items.length : k) - 2; }
+    k = Math.max(0, Math.min(items.length - 1, k === -1 ? items.length - 1 : k));
+    state.t = items[k].start; state.playing = false; syncPlay(); draw();
+  }
+
+  $('#am-play').onclick = () => { state.playing = !state.playing; syncPlay(); };
+  $('#am-prev').onclick = () => stepBy(-1);
+  $('#am-next').onclick = () => stepBy(1);
+  $('#am-speed').onchange = (e) => { state.speed = Number(e.target.value); };
+  $('#am-theme').onclick = () => { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; };
+  $('#am-apply').onclick = () => { try { load(JSON.parse($('#am-json').value), true); } catch (err) { showErrors([String(err.message)]); } };
+  $('#am-copy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText($('#am-json').value); };
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'TEXTAREA') return;
+    if (e.key === ' ') { e.preventDefault(); $('#am-play').click(); }
+    if (e.key === 'ArrowRight') stepBy(1);
+    if (e.key === 'ArrowLeft') stepBy(-1);
+  });
+
+  const raw = JSON.parse($('#am-spec').textContent);
+  $('#am-json').value = JSON.stringify(raw, null, 2);
+  if (q.get('chrome') === '0') root.classList.add('bare');
+  if (q.get('stage') === 'vertical') root.classList.add('vertical');
+  if (q.get('fx') === '0') root.classList.add('nofx');
+  load(raw);
+  syncPlay();
+  window.archmotion = {
+    scenes: () => spec.scenes.length,
+    duration: (i) => tls[i].total,
+    seek: (i, t) => { state.playing = false; if (i !== state.scene) setScene(i); state.t = t; draw(); },
+    spec: () => spec,
+  };
+  requestAnimationFrame(frame);
+}
+amBoot();
+</script>
+</body></html>

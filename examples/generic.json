@@ -1,0 +1,23 @@
+{
+  "title": "Hello archmotion",
+  "subtitle": "smallest useful diagram",
+  "profile": "generic",
+  "theme": "light",
+  "lanes": [
+    { "id": "in", "label": "Inputs", "tone": "blue", "nodes": [ { "id": "client", "label": "Client", "sub": "browser", "kind": "client" } ] },
+    { "id": "core", "label": "Core", "tone": "green", "nodes": [ { "id": "api", "label": "API", "sub": "REST", "kind": "service" } ] },
+    { "id": "out", "label": "Outputs", "tone": "orange", "nodes": [ { "id": "db", "label": "Database", "sub": "PostgreSQL", "kind": "db" } ] }
+  ],
+  "edges": [
+    { "id": "call", "from": "client", "to": "api", "label": "HTTPS" },
+    { "id": "save", "from": "api", "to": "db", "label": "INSERT" }
+  ],
+  "scenes": [
+    { "label": "Save", "steps": [
+      { "edge": "call", "data": "POST /items", "say": "The client sends a request." },
+      { "edge": "save", "data": "1 row", "say": "The API stores it." },
+      { "edge": "save", "back": true, "say": "The database confirms." },
+      { "edge": "call", "back": true, "data": "201", "say": "The client gets the answer." }
+    ] }
+  ]
+}

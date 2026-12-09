@@ -1,0 +1,350 @@
+{
+  "title": "Multi-agent research assistant",
+  "subtitle": "orchestrator, sub-agents, tools and a human gate",
+  "headline": "One orchestrator, four agents, one human gate",
+  "profile": "agentic",
+  "theme": "light",
+  "speed": 1250,
+  "lanes": [
+    {
+      "id": "ui",
+      "label": "Interface",
+      "tone": "blue",
+      "nodes": [
+        {
+          "id": "user",
+          "label": "Analyst",
+          "sub": "chat UI",
+          "kind": "user",
+          "col": 1.5
+        }
+      ]
+    },
+    {
+      "id": "orch",
+      "label": "Orchestration",
+      "tone": "purple",
+      "nodes": [
+        {
+          "id": "guard",
+          "label": "Guardrails",
+          "sub": "PII, policy",
+          "kind": "guardrail",
+          "col": 0
+        },
+        {
+          "id": "orchestrator",
+          "label": "Orchestrator",
+          "sub": "plan and route",
+          "kind": "orchestrator",
+          "col": 1.5
+        },
+        {
+          "id": "human",
+          "label": "Human approval",
+          "sub": "before merge",
+          "kind": "human",
+          "col": 3
+        }
+      ]
+    },
+    {
+      "id": "models",
+      "label": "Models",
+      "tone": "orange",
+      "nodes": [
+        {
+          "id": "llm",
+          "label": "LLM",
+          "sub": "reasoning",
+          "kind": "llm",
+          "metric": "p95 2.1s",
+          "col": 1.5
+        }
+      ]
+    },
+    {
+      "id": "agents",
+      "label": "Sub-agents",
+      "tone": "purple",
+      "nodes": [
+        {
+          "id": "planner",
+          "label": "Planner",
+          "sub": "breaks the task",
+          "kind": "agent",
+          "col": 0
+        },
+        {
+          "id": "researcher",
+          "label": "Researcher",
+          "sub": "finds sources",
+          "kind": "agent",
+          "col": 1
+        },
+        {
+          "id": "coder",
+          "label": "Coder",
+          "sub": "writes analysis",
+          "kind": "agent",
+          "col": 2
+        },
+        {
+          "id": "reviewer",
+          "label": "Reviewer",
+          "sub": "checks and ships",
+          "kind": "agent",
+          "col": 3
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "label": "Tools and context",
+      "tone": "teal",
+      "nodes": [
+        {
+          "id": "memory",
+          "label": "Memory",
+          "sub": "vector store",
+          "kind": "memory",
+          "col": 0
+        },
+        {
+          "id": "search",
+          "label": "Search MCP",
+          "sub": "web, papers",
+          "kind": "mcp",
+          "col": 1
+        },
+        {
+          "id": "sandbox",
+          "label": "Code sandbox",
+          "sub": "Python, no net",
+          "kind": "tool",
+          "col": 2
+        },
+        {
+          "id": "gh",
+          "label": "GitHub MCP",
+          "sub": "PRs",
+          "kind": "mcp",
+          "col": 3
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "task",
+      "from": "user",
+      "to": "orchestrator",
+      "label": "task"
+    },
+    {
+      "id": "check",
+      "from": "orchestrator",
+      "to": "guard",
+      "label": "check"
+    },
+    {
+      "id": "approve",
+      "from": "orchestrator",
+      "to": "human",
+      "label": "approve?"
+    },
+    {
+      "id": "plan",
+      "from": "orchestrator",
+      "to": "llm",
+      "label": "plan"
+    },
+    {
+      "id": "d-planner",
+      "from": "orchestrator",
+      "to": "planner"
+    },
+    {
+      "id": "d-researcher",
+      "from": "orchestrator",
+      "to": "researcher"
+    },
+    {
+      "id": "d-coder",
+      "from": "orchestrator",
+      "to": "coder"
+    },
+    {
+      "id": "d-reviewer",
+      "from": "orchestrator",
+      "to": "reviewer"
+    },
+    {
+      "id": "coder-llm",
+      "from": "coder",
+      "to": "llm",
+      "label": "generate"
+    },
+    {
+      "id": "recall",
+      "from": "planner",
+      "to": "memory",
+      "label": "recall"
+    },
+    {
+      "id": "web",
+      "from": "researcher",
+      "to": "search",
+      "label": "web_search"
+    },
+    {
+      "id": "exec",
+      "from": "coder",
+      "to": "sandbox",
+      "label": "exec"
+    },
+    {
+      "id": "pr",
+      "from": "reviewer",
+      "to": "gh",
+      "label": "open_pr"
+    }
+  ],
+  "scenes": [
+    {
+      "label": "Plan and delegate",
+      "caption": "A task arrives and fans out to sub-agents.",
+      "steps": [
+        {
+          "edge": "task",
+          "data": "Q3 churn drivers",
+          "say": "An analyst asks why Q3 churn went up."
+        },
+        {
+          "edge": "check",
+          "data": "scan prompt",
+          "say": "Guardrails scan the request for PII and policy."
+        },
+        {
+          "edge": "check",
+          "back": true,
+          "data": "pass",
+          "say": "The request is clean, so work can start."
+        },
+        {
+          "edge": "plan",
+          "data": "prompt 2.1k tok",
+          "say": "The orchestrator asks the LLM for a plan."
+        },
+        {
+          "edge": "plan",
+          "back": true,
+          "data": "3 steps",
+          "say": "The plan has three steps, each with an owner."
+        },
+        {
+          "edges": [
+            "d-planner",
+            "d-researcher",
+            "d-coder"
+          ],
+          "say": "It delegates to three sub-agents at the same time."
+        },
+        {
+          "edges": [
+            "recall",
+            "web"
+          ],
+          "say": "The planner reads memory while the researcher searches."
+        }
+      ]
+    },
+    {
+      "label": "Tool call and approval",
+      "caption": "Side effects pass through a human.",
+      "steps": [
+        {
+          "edge": "coder-llm",
+          "data": "write query",
+          "say": "The coder asks the LLM to write the analysis."
+        },
+        {
+          "edge": "coder-llm",
+          "back": true,
+          "data": "42 lines",
+          "say": "The model returns 42 lines of Python."
+        },
+        {
+          "edge": "exec",
+          "data": "run",
+          "say": "The code runs in an isolated sandbox."
+        },
+        {
+          "edge": "exec",
+          "back": true,
+          "data": "exit 0",
+          "say": "It finishes cleanly with a chart and a table."
+        },
+        {
+          "edge": "d-reviewer",
+          "say": "The reviewer is asked to publish the result."
+        },
+        {
+          "edge": "approve",
+          "data": "merge PR?",
+          "say": "Publishing needs a human: the orchestrator asks."
+        },
+        {
+          "edge": "approve",
+          "back": true,
+          "data": "approved",
+          "say": "The analyst approves."
+        },
+        {
+          "edge": "pr",
+          "data": "open PR #212",
+          "say": "Only now does the reviewer open the pull request."
+        }
+      ]
+    },
+    {
+      "label": "Failure and retry",
+      "caption": "The sandbox fails, the agent recovers.",
+      "steps": [
+        {
+          "edge": "exec",
+          "data": "run",
+          "say": "The coder runs the script."
+        },
+        {
+          "edge": "exec",
+          "back": true,
+          "data": "exit 1",
+          "say": "It fails with a KeyError: the column was renamed."
+        },
+        {
+          "edge": "coder-llm",
+          "data": "traceback",
+          "say": "The coder sends the traceback to the LLM."
+        },
+        {
+          "edge": "coder-llm",
+          "back": true,
+          "data": "fixed",
+          "say": "The model proposes a one-line fix."
+        },
+        {
+          "edge": "exec",
+          "data": "retry 2/3",
+          "say": "The coder retries, with a retry cap of three."
+        },
+        {
+          "edge": "exec",
+          "back": true,
+          "data": "exit 0",
+          "say": "The second attempt passes."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "archmotion",
+  "owner": {
+    "name": "guilherme-am"
+  },
+  "plugins": [
+    {
+      "name": "archmotion",
+      "source": "./",
+      "description": "Animated architecture diagrams: agentic, infra, end-to-end and CI/CD profiles"
+    }
+  ]
+}

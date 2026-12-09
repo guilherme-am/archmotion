@@ -1,0 +1,17 @@
+{
+  "name": "archmotion",
+  "description": "Animated architecture diagrams from a JSON spec",
+  "version": "0.1.0",
+  "author": {
+    "name": "guilherme-am"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/guilherme-am/archmotion",
+  "repository": "https://github.com/guilherme-am/archmotion",
+  "keywords": [
+    "diagram",
+    "architecture",
+    "animation",
+    "svg"
+  ]
+}

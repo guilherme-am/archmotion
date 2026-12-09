@@ -1,0 +1,63 @@
+{
+  "title": "Release pipeline",
+  "subtitle": "commit to production with a gate and a rollback",
+  "headline": "From commit to production, and how it fails safely",
+  "profile": "cicd",
+  "theme": "light",
+  "speed": 1200,
+  "lanes": [
+    { "id": "src", "label": "Source", "tone": "gray", "nodes": [
+      { "id": "git", "label": "Git repo", "sub": "main branch", "kind": "git", "col": 0 },
+      { "id": "chat", "label": "Slack", "sub": "#releases", "kind": "chat", "col": 3 } ] },
+    { "id": "pipe", "label": "Pipeline", "tone": "blue", "nodes": [
+      { "id": "build", "label": "Build", "sub": "docker build", "kind": "build", "col": 0 },
+      { "id": "test", "label": "Test", "sub": "unit + e2e", "kind": "test", "col": 1 },
+      { "id": "registry", "label": "Registry", "sub": "image v42", "kind": "registry", "col": 2 } ] },
+    { "id": "env", "label": "Environments", "tone": "green", "nodes": [
+      { "id": "staging", "label": "Staging", "sub": "auto deploy", "kind": "cluster", "col": 1 },
+      { "id": "gate", "label": "Approval gate", "sub": "release manager", "kind": "human", "col": 2 },
+      { "id": "prod", "label": "Production", "sub": "canary 10%", "kind": "cluster", "col": 3 } ] },
+    { "id": "fb", "label": "Feedback", "tone": "orange", "nodes": [
+      { "id": "mon", "label": "Monitoring", "sub": "error rate", "kind": "monitor", "col": 3 } ] }
+  ],
+  "edges": [
+    { "id": "push", "from": "git", "to": "build", "label": "push" },
+    { "id": "compile", "from": "build", "to": "build", "label": "compile" },
+    { "id": "image", "from": "build", "to": "test", "label": "image" },
+    { "id": "run", "from": "test", "to": "test", "label": "run suites" },
+    { "id": "ok", "from": "test", "to": "registry", "label": "green" },
+    { "id": "red", "from": "test", "to": "chat", "label": "red build" },
+    { "id": "deploy", "from": "registry", "to": "staging", "label": "deploy" },
+    { "id": "promote", "from": "staging", "to": "gate", "label": "smoke ok" },
+    { "id": "release", "from": "gate", "to": "prod", "label": "release" },
+    { "id": "metrics", "from": "prod", "to": "mon", "label": "metrics" }
+  ],
+  "scenes": [
+    { "label": "Merge to main", "caption": "A merged pull request ships to production.",
+      "steps": [
+        { "edge": "push", "data": "PR #212", "say": "A merged pull request lands on main." },
+        { "edge": "compile", "say": "The pipeline builds the container image." },
+        { "edge": "image", "data": "app:v42", "say": "The image goes to the test stage." },
+        { "edge": "run", "say": "Unit and end-to-end suites run in parallel." },
+        { "edge": "ok", "data": "412 passed", "say": "All 412 tests pass, so the image is published." },
+        { "edge": "deploy", "data": "v42", "say": "Staging deploys v42 automatically." },
+        { "edge": "promote", "data": "smoke ok", "say": "Smoke tests pass and the release waits for a human." },
+        { "edge": "release", "data": "approved", "say": "The release manager approves a 10 percent canary." }
+      ] },
+    { "label": "Failing test blocks it", "caption": "A red build never reaches staging.",
+      "steps": [
+        { "edge": "push", "data": "PR #213", "say": "Another change lands on main." },
+        { "edge": "image", "data": "app:v43", "say": "It builds fine and reaches the test stage." },
+        { "edge": "run", "say": "The end-to-end suite runs." },
+        { "edge": "red", "data": "1 failed", "say": "One test fails: checkout total is wrong." },
+        { "light": ["chat"], "say": "The author gets a red build in Slack, nothing is deployed." }
+      ] },
+    { "label": "Rollback", "caption": "Production feedback closes the loop.",
+      "steps": [
+        { "edge": "metrics", "data": "errors 4.2%", "say": "After release, the error rate in production jumps to 4.2 percent." },
+        { "light": ["mon"], "say": "The canary alert fires: the threshold is 1 percent." },
+        { "edge": "metrics", "back": true, "data": "rollback v41", "say": "Monitoring triggers an automatic rollback to v41." },
+        { "light": ["prod"], "say": "Production is back on v41 within a minute." }
+      ] }
+  ]
+}

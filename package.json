@@ -1,0 +1,17 @@
+{
+  "name": "archmotion",
+  "version": "0.1.0",
+  "description": "Animated architecture diagrams from a JSON spec: agentic, infra, end-to-end and CI/CD profiles. One HTML file, animated SVG, MP4/GIF, a portable agent skill and an MCP server.",
+  "type": "module",
+  "bin": { "archmotion": "dist/archmotion.mjs" },
+  "files": ["dist", "skills", "examples", "schema.json", "AGENTS.md", "README.md", "LICENSE"],
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node --test test/*.test.mjs",
+    "gallery": "node scripts/build.mjs && node bin/archmotion.mjs gallery docs/gallery"
+  },
+  "keywords": ["architecture", "diagram", "animation", "agent-skill", "mcp", "claude", "codex", "kiro", "svg"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/guilherme-am/archmotion.git" }
+}

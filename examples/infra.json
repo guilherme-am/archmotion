@@ -1,0 +1,336 @@
+{
+  "title": "Web platform on Kubernetes",
+  "subtitle": "traffic, data and failover",
+  "headline": "From the edge to the replica, and what breaks",
+  "profile": "infra",
+  "theme": "light",
+  "speed": 1250,
+  "lanes": [
+    {
+      "id": "users",
+      "label": "Users",
+      "tone": "blue",
+      "nodes": [
+        {
+          "id": "user",
+          "label": "Browser",
+          "sub": "eu-west",
+          "kind": "client",
+          "col": 1.5
+        }
+      ]
+    },
+    {
+      "id": "edge",
+      "label": "Edge",
+      "tone": "blue",
+      "nodes": [
+        {
+          "id": "cdn",
+          "label": "CDN",
+          "sub": "static + cache",
+          "kind": "cdn",
+          "col": 0
+        },
+        {
+          "id": "waf",
+          "label": "WAF",
+          "sub": "OWASP rules",
+          "kind": "waf",
+          "col": 1.5
+        },
+        {
+          "id": "lb",
+          "label": "Load balancer",
+          "sub": "L7, TLS",
+          "kind": "lb",
+          "col": 3,
+          "metric": "5,210 req/s",
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "id": "compute",
+      "label": "Kubernetes cluster",
+      "tone": "green",
+      "nodes": [
+        {
+          "id": "web",
+          "label": "Web pods",
+          "sub": "Next.js x3",
+          "kind": "cluster",
+          "col": 1
+        },
+        {
+          "id": "api",
+          "label": "API pods",
+          "sub": "Go x6",
+          "kind": "cluster",
+          "col": 2,
+          "metric": "1,240 req/s"
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "label": "Data",
+      "tone": "orange",
+      "nodes": [
+        {
+          "id": "cache",
+          "label": "Redis",
+          "sub": "cache",
+          "kind": "cache",
+          "col": 1
+        },
+        {
+          "id": "db",
+          "label": "Postgres primary",
+          "sub": "eu-west-1a",
+          "kind": "db",
+          "col": 2
+        },
+        {
+          "id": "replica",
+          "label": "Postgres replica",
+          "sub": "eu-west-1b",
+          "kind": "db",
+          "col": 3
+        }
+      ]
+    },
+    {
+      "id": "obs",
+      "label": "Observability",
+      "tone": "gray",
+      "nodes": [
+        {
+          "id": "mon",
+          "label": "Prometheus",
+          "sub": "alerts, SLOs",
+          "kind": "monitor",
+          "col": 2
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "u-cdn",
+      "from": "user",
+      "to": "cdn",
+      "label": "GET /"
+    },
+    {
+      "id": "cdn-waf",
+      "from": "cdn",
+      "to": "waf",
+      "label": "miss"
+    },
+    {
+      "id": "waf-lb",
+      "from": "waf",
+      "to": "lb",
+      "label": "clean"
+    },
+    {
+      "id": "lb-web",
+      "from": "lb",
+      "to": "web",
+      "label": "pages"
+    },
+    {
+      "id": "lb-api",
+      "from": "lb",
+      "to": "api",
+      "label": "/api"
+    },
+    {
+      "id": "web-cache",
+      "from": "web",
+      "to": "cache",
+      "label": "GET"
+    },
+    {
+      "id": "api-db",
+      "from": "api",
+      "to": "db",
+      "label": "SELECT"
+    },
+    {
+      "id": "api-replica",
+      "from": "api",
+      "to": "replica",
+      "label": "read"
+    },
+    {
+      "id": "db-replica",
+      "from": "db",
+      "to": "replica",
+      "label": "stream"
+    },
+    {
+      "id": "db-mon",
+      "from": "db",
+      "to": "mon",
+      "label": "metrics"
+    },
+    {
+      "id": "replica-mon",
+      "from": "replica",
+      "to": "mon",
+      "label": "metrics"
+    }
+  ],
+  "scenes": [
+    {
+      "label": "Edge cache hit",
+      "caption": "Most traffic never reaches the cluster.",
+      "steps": [
+        {
+          "edge": "u-cdn",
+          "data": "GET /pricing",
+          "say": "A visitor in Lisbon requests the pricing page."
+        },
+        {
+          "edge": "u-cdn",
+          "back": true,
+          "data": "HIT 12ms",
+          "say": "The CDN already has it: 12 ms, nothing else runs."
+        }
+      ]
+    },
+    {
+      "label": "Page with cache",
+      "caption": "Server-rendered pages lean on Redis.",
+      "steps": [
+        {
+          "edge": "u-cdn",
+          "data": "GET /dashboard",
+          "say": "A signed-in user opens the dashboard."
+        },
+        {
+          "edge": "cdn-waf",
+          "data": "miss",
+          "say": "The CDN cannot cache a personal page."
+        },
+        {
+          "edge": "waf-lb",
+          "data": "clean",
+          "say": "The WAF lets it through."
+        },
+        {
+          "edge": "lb-web",
+          "data": "round robin",
+          "say": "The load balancer picks one of three web pods."
+        },
+        {
+          "edge": "web-cache",
+          "data": "GET dash:ada",
+          "say": "The web pod checks Redis first."
+        },
+        {
+          "edge": "web-cache",
+          "back": true,
+          "data": "HIT 0.4ms",
+          "say": "Redis has the fragment: the database is never touched."
+        },
+        {
+          "edge": "u-cdn",
+          "back": true,
+          "data": "200 OK",
+          "say": "The page is back in the browser in 38 ms."
+        }
+      ]
+    },
+    {
+      "label": "Cache miss to origin",
+      "caption": "A dynamic request walks the whole stack.",
+      "steps": [
+        {
+          "edge": "u-cdn",
+          "data": "GET /account",
+          "say": "A logged-in request cannot be cached."
+        },
+        {
+          "edge": "cdn-waf",
+          "data": "miss",
+          "say": "The CDN forwards it to the web application firewall."
+        },
+        {
+          "edge": "waf-lb",
+          "data": "clean",
+          "say": "The WAF passes it: no rule matched."
+        },
+        {
+          "edge": "lb-api",
+          "data": "round robin",
+          "say": "The load balancer picks one of six API pods."
+        },
+        {
+          "edge": "api-db",
+          "data": "SELECT user",
+          "say": "The API reads the account from the primary."
+        },
+        {
+          "edge": "api-db",
+          "back": true,
+          "data": "1 row",
+          "say": "The primary answers in 4 ms."
+        },
+        {
+          "edge": "u-cdn",
+          "back": true,
+          "data": "200 OK",
+          "say": "The response travels back to the browser."
+        }
+      ]
+    },
+    {
+      "label": "Primary failure",
+      "caption": "Monitoring detects it and traffic shifts.",
+      "steps": [
+        {
+          "edge": "db-replica",
+          "data": "WAL stream",
+          "say": "Normally the primary streams every write to the replica."
+        },
+        {
+          "edge": "db-mon",
+          "back": true,
+          "data": "probe",
+          "say": "Prometheus probes the primary every five seconds."
+        },
+        {
+          "edge": "db-mon",
+          "data": "timeout",
+          "say": "The primary stops answering: three probes fail."
+        },
+        {
+          "light": [
+            "mon"
+          ],
+          "say": "The SLO alert fires and the failover job starts."
+        },
+        {
+          "edge": "replica-mon",
+          "back": true,
+          "data": "promote",
+          "say": "Prometheus tells the replica to become primary."
+        },
+        {
+          "edge": "api-replica",
+          "data": "SELECT user",
+          "say": "The API now reads and writes through the promoted node."
+        },
+        {
+          "edge": "api-replica",
+          "back": true,
+          "data": "1 row",
+          "say": "Users see a short blip, not an outage."
+        }
+      ]
+    }
+  ]
+}

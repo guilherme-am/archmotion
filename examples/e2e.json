@@ -1,0 +1,69 @@
+{
+  "title": "Orders platform",
+  "subtitle": "end-to-end flow, v2.4",
+  "headline": "What the architect decides, check it with the team",
+  "profile": "e2e",
+  "theme": "light",
+  "speed": 1250,
+  "lanes": [
+    { "id": "clients", "label": "Clients", "tone": "blue", "nodes": [
+      { "id": "web", "label": "Web App", "sub": "Next.js", "kind": "client", "col": 1 },
+      { "id": "mobile", "label": "Mobile App", "sub": "React Native", "kind": "mobile", "col": 2 } ] },
+    { "id": "edge", "label": "Edge", "tone": "blue", "nodes": [
+      { "id": "gw", "label": "API Gateway", "sub": "rate limit", "kind": "gateway", "metric": "2,431 req/s", "status": "ok", "col": 1.5 } ] },
+    { "id": "services", "label": "Services", "tone": "green", "nodes": [
+      { "id": "auth", "label": "Auth", "sub": "OAuth2, JWT", "kind": "auth", "col": 0 },
+      { "id": "orders", "label": "Orders", "sub": "Spring Boot", "kind": "service", "col": 1.5 },
+      { "id": "catalog", "label": "Catalog", "sub": "Go", "kind": "service", "col": 3 } ] },
+    { "id": "data", "label": "Data", "tone": "orange", "nodes": [
+      { "id": "redis", "label": "Redis", "sub": "sessions", "kind": "cache", "col": 0 },
+      { "id": "pg", "label": "PostgreSQL", "sub": "orders", "kind": "db", "col": 1 },
+      { "id": "search", "label": "OpenSearch", "sub": "catalog index", "kind": "search", "col": 3 } ] },
+    { "id": "async", "label": "Messaging", "tone": "purple", "nodes": [
+      { "id": "topic", "label": "orders topic", "sub": "Kafka", "kind": "topic", "col": 2 },
+      { "id": "notify", "label": "Notifications", "sub": "Node.js", "kind": "notify", "col": 3 } ] }
+  ],
+  "edges": [
+    { "id": "web-gw", "from": "web", "to": "gw", "label": "HTTPS" },
+    { "id": "mobile-gw", "from": "mobile", "to": "gw", "label": "HTTPS" },
+    { "id": "gw-auth", "from": "gw", "to": "auth", "label": "gRPC" },
+    { "id": "gw-orders", "from": "gw", "to": "orders", "label": "REST" },
+    { "id": "gw-catalog", "from": "gw", "to": "catalog", "label": "REST" },
+    { "id": "auth-redis", "from": "auth", "to": "redis", "label": "session" },
+    { "id": "orders-pg", "from": "orders", "to": "pg", "label": "INSERT" },
+    { "id": "orders-topic", "from": "orders", "to": "topic", "label": "publish" },
+    { "id": "catalog-search", "from": "catalog", "to": "search", "label": "query" },
+    { "id": "topic-notify", "from": "topic", "to": "notify", "label": "consume" }
+  ],
+  "scenes": [
+    { "label": "Place an order", "caption": "Ada places an order for 2 items from the web app.",
+      "steps": [
+        { "edge": "web-gw", "data": "POST /orders", "say": "Ada's web app sends POST /orders to the gateway." },
+        { "edge": "gw-auth", "data": "verify JWT", "say": "The gateway asks Auth to verify her token." },
+        { "edge": "gw-auth", "back": true, "data": "valid", "say": "Auth confirms the token is valid." },
+        { "edge": "gw-orders", "data": "order #8841", "say": "The gateway forwards the order to Orders." },
+        { "edge": "orders-pg", "data": "INSERT 2 items", "say": "Orders stores order #8841 in PostgreSQL." },
+        { "edge": "orders-topic", "data": "order.created", "say": "Orders publishes order.created for everyone who cares." },
+        { "edge": "topic-notify", "data": "email Ada", "say": "Notifications picks it up and emails Ada a receipt." },
+        { "edge": "web-gw", "back": true, "data": "201 Created", "say": "Ada sees 201 Created, the flow ends here." }
+      ] },
+    { "label": "Browse the catalog", "caption": "Read traffic never touches Orders.",
+      "steps": [
+        { "edge": "mobile-gw", "data": "GET /items?q=desk", "say": "The mobile app searches for desks." },
+        { "edge": "gw-catalog", "data": "q=desk", "say": "The gateway routes read traffic straight to Catalog." },
+        { "edge": "catalog-search", "data": "desk, 24 hits", "say": "Catalog asks OpenSearch, which owns the index." },
+        { "edge": "catalog-search", "back": true, "data": "24 hits", "say": "OpenSearch returns 24 matches." },
+        { "edge": "gw-catalog", "back": true, "say": "Catalog shapes the response for mobile." },
+        { "edge": "mobile-gw", "back": true, "data": "200 OK", "say": "The mobile app renders the list." }
+      ] },
+    { "label": "Expired session", "caption": "The failure path is part of the design.",
+      "steps": [
+        { "edge": "web-gw", "data": "POST /orders", "say": "A request arrives with an expired token." },
+        { "edge": "gw-auth", "data": "verify JWT", "say": "The gateway asks Auth to verify it." },
+        { "edge": "auth-redis", "data": "GET sess:ada", "say": "Auth looks the session up in Redis." },
+        { "edge": "auth-redis", "back": true, "data": "miss", "say": "Redis has no session: it expired." },
+        { "edge": "gw-auth", "back": true, "data": "401", "say": "Auth answers 401, Orders is never called." },
+        { "edge": "web-gw", "back": true, "data": "401 Unauthorized", "say": "The web app sends Ada back to sign in." }
+      ] }
+  ]
+}
